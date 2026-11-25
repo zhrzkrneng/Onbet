@@ -28,9 +28,12 @@ export async function publicRoutes(app: FastifyInstance, opts: PublicRoutesOptio
   const { db } = opts;
   const now = opts.now ?? (() => new Date());
 
-  const marketDto = (m: MarketRow, ev: { status: EventStatus }) => {
-    const stale = ev.status === "live" && now().getTime() - m.syncedAt.getTime() > opts.staleLiveSeconds * 1000;
-    const suspended = m.suspended || stale || ev.status === "finished" || ev.status === "cancelled";
+  const marketDto = (m: MarketRow, ev: { status: EventStatus; startAt: Date }) => {
+    const t = now().getTime();
+    const stale = ev.status === "live" && t - m.syncedAt.getTime() > opts.staleLiveSeconds * 1000;
+    // Kick-off has passed but we have not seen the event go live yet: pre-match odds must not be bettable.
+    const startedUnconfirmed = ev.status === "upcoming" && ev.startAt.getTime() <= t;
+    const suspended = m.suspended || stale || startedUnconfirmed || ev.status === "finished" || ev.status === "cancelled";
     return {
       id: m.id,
       key: m.externalId,

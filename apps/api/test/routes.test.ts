@@ -95,3 +95,14 @@ test("live markets become suspended when odds are stale", async () => {
   assert.equal(up.markets[0].suspended, false);
   clock = new Date();
 });
+
+test("upcoming event past its kick-off time is suspended until confirmed live", async () => {
+  clock = new Date(Date.now() + 2 * 3_600_000); // up1 kicks off in 1h; jump 2h ahead
+  const body = (await app.inject(`/v1/events/${ids.up1}`)).json();
+  assert.equal(body.status, "upcoming");
+  assert.ok(body.markets.every((m: { suspended: boolean; outcomes: { active: boolean }[] }) => m.suspended && m.outcomes.every((o) => !o.active)));
+  const list = (await app.inject("/v1/events?status=upcoming")).json();
+  const row = list.items.find((e: { id: number }) => e.id === ids.up1);
+  assert.equal(row.mainMarket.suspended, true);
+  clock = new Date();
+});

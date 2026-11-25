@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import "./globals.css";
+import { BetslipProvider } from "@/components/BetslipProvider";
+import { AuthModal, BottomNav, Header, Toast } from "@/components/Chrome";
+
+export const metadata: Metadata = {
+  title: { default: "Onbet — پیش‌بینی ورزشی", template: "%s | Onbet" },
+  description: "پیش‌بینی زنده و پیش از بازی فوتبال، بسکتبال، تنیس و ده‌ها ورزش دیگر.",
+  icons: { icon: "/icon.svg" },
+};
+
+export const viewport: Viewport = { themeColor: "#0A0F1E", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="fa" dir="rtl">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&family=Inter:wght@500;700&family=Saira+Condensed:ital,wght@1,800&display=swap"
+        />
+      </head>
+      <body>
+        <BetslipProvider>
+          <Header />
+          {children}
+          <footer className="foot">
+            <span>
+              <span className="age">18+</span>
+              بازی مسئولانه: فقط با مبلغی پیش‌بینی کنید که از دست دادنش برایتان مشکلی ایجاد نکند.
+            </span>
+            <span className="num">© {new Date().getFullYear()} Onbet</span>
+          </footer>
+          <BottomNav />
+          <AuthModal />
+          <Toast />
+        </BetslipProvider>
+      </body>
+    </html>
+  );
+}

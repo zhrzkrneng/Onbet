@@ -16,8 +16,12 @@ npm run db:up          # PostgreSQL در Docker روی پورت 5433
 npm run db:push        # ساخت جداول
 npm run sync:once      # یک دور همگام‌سازی بازی‌ها و ضرایب 1xbet (~۶ درخواست OddsPapi)
 npm run api:dev        # سرور API روی http://localhost:4000
+npm run web:dev        # سایت مشتری روی http://localhost:3000 (در ترمینال دوم)
 npm test
 ```
+
+## سایت مشتری (`apps/web`)
+Next.js 15، فارسی و راست‌به‌چپ، با همان سیستم طراحی نمونه‌ی تأییدشده. صفحات: خانه (`/`)، زنده (`/live`)، ورزش و لیگ (`/sports/:slug?league=`)، جزئیات بازی (`/match/:id`). برگه‌ی شرط در مرورگر ذخیره می‌شود؛ ثبت شرط بعد از فاز ثبت‌نام و کیف پول فعال می‌شود.
 
 ## API عمومی
 | مسیر | توضیح |
