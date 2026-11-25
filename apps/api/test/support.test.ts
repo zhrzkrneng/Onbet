@@ -53,6 +53,17 @@ after(async () => {
   await db.$disconnect();
 });
 
+test("telegramFromEnv: route selection and proxy validation, token never in the route label", async () => {
+  const { telegramFromEnv } = await import("../src/support/telegram-config.js");
+  assert.equal(telegramFromEnv({}), null);
+  assert.equal(telegramFromEnv({ TELEGRAM_BOT_TOKEN: TOKEN })!.route, "direct api.telegram.org");
+  assert.equal(telegramFromEnv({ TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_API_BASE: "https://tg.example.workers.dev" })!.route, "relay tg.example.workers.dev");
+  const viaProxy = telegramFromEnv({ TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_PROXY_URL: "http://127.0.0.1:7890" })!;
+  assert.equal(viaProxy.route, "proxy 127.0.0.1:7890");
+  assert.ok(!viaProxy.route.includes(TOKEN));
+  assert.throws(() => telegramFromEnv({ TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_PROXY_URL: "socks5://127.0.0.1:1080" }), /http\(s\) proxy/);
+});
+
 test("normalizeFa unifies Arabic letters, digits, half-spaces", () => {
   assert.equal(normalizeFa("كيف پول‌من ۱۲۳"), "کیف پول من 123");
   assert.equal(normalizeFa("  سلام!!!  "), "سلام");

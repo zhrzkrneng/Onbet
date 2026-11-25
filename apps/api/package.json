@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx scripts/test.ts",
     "settle:once": "tsx src/settlement/cli.ts",
-    "admin:create": "tsx src/admin/create-cli.ts"
+    "admin:create": "tsx src/admin/create-cli.ts",
+    "telegram:check": "tsx src/support/check-cli.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.1",
@@ -23,7 +24,8 @@
     "@fastify/static": "^8.0.3",
     "@onbet/feed": "*",
     "@prisma/client": "^6.1.0",
-    "fastify": "^5.1.0"
+    "fastify": "^5.1.0",
+    "undici": "^6.21.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

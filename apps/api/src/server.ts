@@ -5,7 +5,8 @@ import { loadRootEnv, readConfig } from "./env.js";
 import { SyncService } from "./sync/sync.service.js";
 import { startSyncWorker } from "./sync/worker.js";
 import { SupportService } from "./support/service.js";
-import { TelegramApi, TelegramSupportBot } from "./support/telegram.js";
+import { TelegramSupportBot } from "./support/telegram.js";
+import { telegramFromEnv } from "./support/telegram-config.js";
 
 loadRootEnv();
 const cfg = readConfig();
@@ -14,11 +15,11 @@ const db = createDb();
 // Support: Telegram bot when TELEGRAM_BOT_TOKEN is set (customers chat with the bot; escalations go to the operators group).
 const support = new SupportService(db);
 let stopTelegram: (() => void) | undefined;
-const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
 const app = await buildApp({ db, staleLiveSeconds: cfg.staleLiveSeconds, logger: true, support });
-if (tgToken) {
+if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
   try {
-    const api = new TelegramApi(tgToken, process.env.TELEGRAM_API_BASE?.trim() || undefined);
+    const { api, route } = telegramFromEnv()!;
+    app.log.info(`telegram route: ${route}`);
     const bot = new TelegramSupportBot(api, db, process.env.TELEGRAM_SUPPORT_CHAT_ID?.trim() || undefined, { info: (m) => app.log.info(m), error: (m) => app.log.warn(m) });
     bot.attach(support);
     support.setNotifier(bot);
