@@ -23,6 +23,13 @@ npm test
 ## سایت مشتری (`apps/web`)
 Next.js 15، فارسی و راست‌به‌چپ، با همان سیستم طراحی نمونه‌ی تأییدشده. صفحات: خانه (`/`)، زنده (`/live`)، ورزش و لیگ (`/sports/:slug?league=`)، جزئیات بازی (`/match/:id`)، کیف پول (`/wallet`)، شرط‌های من (`/bets`)، درگاه آزمایشی (`/pay/sandbox/:id`).
 
+## پنل ادمین (`apps/admin`) — http://localhost:3001
+```bash
+npm run admin:create -w @onbet/api -- --email you@example.com --name "نام" --role superadmin
+npm run dev -w @onbet/admin
+```
+دستور اول رمز عبور و کلید ورود دومرحله‌ای را **فقط یک بار** نمایش می‌دهد؛ کلید را در Google Authenticator (یا مشابه) وارد کنید. نقش‌ها: `superadmin`، `operator`، `finance`، `content`.
+
 ## حساب، کیف پول و شرط (فاز ۲)
 - ورود فقط با موبایل + کد پیامکی. در توسعه کد در لاگ سرور API چاپ می‌شود؛ با `OTP_DEV_ECHO=true` در `.env` در خود مودال هم نمایش داده می‌شود.
 - واریز فعلاً فقط با **درگاه آزمایشی** (بدون پول واقعی؛ در production خودکار خاموش است).

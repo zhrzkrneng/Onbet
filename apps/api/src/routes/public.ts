@@ -29,7 +29,7 @@ export async function publicRoutes(app: FastifyInstance, opts: PublicRoutesOptio
   const { db } = opts;
   const now = opts.now ?? (() => new Date());
 
-  const marketDto = (m: MarketRow, ev: { status: EventStatus; startAt: Date }) => {
+  const marketDto = (m: MarketRow, ev: { status: EventStatus; startAt: Date; suspended: boolean }) => {
     const suspended = isMarketSuspended(m, ev, now(), opts.staleLiveSeconds);
     return {
       id: m.id,
@@ -54,6 +54,16 @@ export async function publicRoutes(app: FastifyInstance, opts: PublicRoutesOptio
     status: e.status,
     score: e.scoreHome == null || e.scoreAway == null ? null : { home: e.scoreHome, away: e.scoreAway },
     oddsUpdatedAt: e.oddsSyncedAt?.toISOString() ?? null,
+  });
+
+  app.get("/v1/banners", async () => {
+    const t = now();
+    const rows = await db.banner.findMany({
+      where: { active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: t } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: t } }] }] },
+      orderBy: [{ sort: "asc" }, { id: "desc" }],
+      take: 10,
+    });
+    return rows.map((b) => ({ id: b.id, title: b.title, subtitle: b.subtitle, tag: b.tag, ctaText: b.ctaText, linkUrl: b.linkUrl, imageUrl: b.imageUrl }));
   });
 
   app.get("/health", async () => {

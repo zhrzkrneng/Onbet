@@ -62,6 +62,9 @@ input { font: inherit; color: var(--text); }
 .banner .tag { display: inline-block; background: var(--accent); color: #2a1a00; font-weight: 700; padding: 2px 10px; border-radius: 99px; font-size: 12px; margin-bottom: 10px; }
 .banner .ball { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); width: 130px; height: 130px; filter: drop-shadow(0 10px 30px #16e0a366); }
 
+.banner .dots { position: absolute; bottom: 14px; left: 28px; display: flex; gap: 6px; }
+.banner .dots button { width: 22px; height: 4px; border-radius: 4px; background: #ffffff33; }
+.banner .dots button.on { background: var(--primary); }
 .sec-h { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px; gap: 8px; }
 .sec-h h1, .sec-h h3 { font-size: 18px; display: flex; align-items: center; gap: 8px; }
 .sec-h a { color: var(--primary); font-size: 13px; }

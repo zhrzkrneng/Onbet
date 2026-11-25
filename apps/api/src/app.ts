@@ -12,6 +12,15 @@ import { authRoutes } from "./routes/auth.js";
 import { walletRoutes } from "./routes/wallet.js";
 import { betRoutes } from "./routes/bets.js";
 import { readConfig, type Config } from "./env.js";
+import multipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createProviderFromEnv, type OddsProvider } from "@onbet/feed";
+import { AdminAuthService } from "./admin/auth.js";
+import { adminRoutes, MAX_UPLOAD_BYTES } from "./admin/routes.js";
+
+export const DEFAULT_UPLOAD_DIR = fileURLToPath(new URL("../uploads/", import.meta.url));
 
 export interface AppOptions {
   db: Db;
@@ -19,6 +28,10 @@ export interface AppOptions {
   logger?: boolean;
   now?: () => Date;
   sms?: SmsSender;
+  /** Data feed for admin-triggered sync/settlement (defaults to the env provider). */
+  feed?: OddsProvider;
+  uploadDir?: string;
+  require2fa?: boolean;
   /** Overrides on top of readConfig() (tests). */
   config?: Partial<Pick<Config, "auth" | "bets" | "payments" | "production">>;
 }
@@ -30,6 +43,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, trustProxy: ["127.0.0.1", "::1"] });
   await app.register(cors, { origin: true, credentials: true });
   await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5 } });
+  const uploadDir = opts.uploadDir ?? process.env.UPLOAD_DIR ?? DEFAULT_UPLOAD_DIR;
+  mkdirSync(uploadDir, { recursive: true });
+  // Uploaded images only (random names); no directory listing, long cache.
+  await app.register(fastifyStatic, { root: uploadDir, prefix: "/media/", index: false, list: false, dotfiles: "deny", maxAge: "30d", immutable: true });
 
   app.setErrorHandler((err: FastifyError | HttpError, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ error: err.code, ...err.details });
@@ -49,5 +67,17 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(authRoutes, { db: opts.db, auth, secureCookies: cfg.production });
   await app.register(walletRoutes, { auth, wallet });
   await app.register(betRoutes, { auth, bets });
+
+  const require2fa = opts.require2fa ?? (cfg.production || process.env.ADMIN_REQUIRE_2FA === "true");
+  let feed = opts.feed;
+  await app.register(adminRoutes, {
+    db: opts.db,
+    adminAuth: new AdminAuthService(opts.db, { require2fa, now }),
+    secureCookies: cfg.production,
+    uploadDir,
+    marginPercent: cfg.marginPercent,
+    feed: () => (feed ??= createProviderFromEnv()),
+    now,
+  });
   return app;
 }

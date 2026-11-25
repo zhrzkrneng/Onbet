@@ -91,7 +91,18 @@ async function get<T>(path: string, revalidate = 10): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface ApiBanner {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  tag: string | null;
+  ctaText: string | null;
+  linkUrl: string | null;
+  imageUrl: string | null;
+}
+
 export const api = {
+  banners: () => get<ApiBanner[]>("/v1/banners", 30),
   sports: () => get<ApiSport[]>("/v1/sports", 30),
   leagues: (sport: string) => get<ApiLeague[]>(`/v1/sports/${encodeURIComponent(sport)}/leagues`, 30),
   events: (q: { sport?: string; league?: number; status?: string; limit?: number; offset?: number } = {}) => {

@@ -6,12 +6,12 @@ import type { EventStatus } from "@prisma/client";
  */
 export function isMarketSuspended(
   market: { suspended: boolean; syncedAt: Date },
-  event: { status: EventStatus; startAt: Date },
+  event: { status: EventStatus; startAt: Date; suspended?: boolean },
   now: Date,
   staleLiveSeconds: number,
 ): boolean {
   const t = now.getTime();
-  if (market.suspended) return true;
+  if (market.suspended || event.suspended) return true;
   if (event.status === "finished" || event.status === "cancelled") return true;
   // Live odds that the feed has not confirmed recently.
   if (event.status === "live" && t - market.syncedAt.getTime() > staleLiveSeconds * 1000) return true;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { api, groupByLeague } from "@/lib/api";
 import { faNum } from "@/lib/i18n";
-import { BallMark } from "@/components/Logo";
+import { BannerCarousel } from "@/components/BannerCarousel";
 import { EventCard, EventTable } from "@/components/EventCards";
 import { ApiDown, Empty, loadNav, Shell, Sidebar, SportChips } from "@/components/Shell";
 import { AutoRefresh } from "@/components/Chrome";
@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   try {
-    const [{ sports, leagues }, live, upcoming] = await Promise.all([
+    const [{ sports, leagues }, live, upcoming, banners] = await Promise.all([
       loadNav("soccer"),
       api.events({ status: "live", limit: 8 }),
       api.events({ status: "upcoming", limit: 60 }),
+      api.banners().catch(() => []),
     ]);
     const featured = upcoming.items.filter((e) => e.mainMarket).slice(0, 6);
     const rest = upcoming.items.filter((e) => !featured.includes(e)).slice(0, 40);
@@ -21,13 +22,7 @@ export default async function Home() {
     return (
       <Shell chips={<SportChips sports={sports} />} sidebar={<Sidebar sports={sports} leagues={leagues} sport="soccer" />}>
         <AutoRefresh seconds={30} />
-        <section className="banner" aria-label="پیشنهاد ویژه">
-          <span className="tag">بونوس خوش‌آمد</span>
-          <h2>۱۰۰٪ بونوس روی اولین واریز</h2>
-          <p>ثبت‌نام کن، واریز کن و با دو برابر موجودی پیش‌بینی کن. (به‌زودی)</p>
-          <Link className="btn btn-p" href="/live">مشاهده بازی‌های زنده</Link>
-          <BallMark className="ball" />
-        </section>
+        <BannerCarousel banners={banners} />
 
         <div className="sec-h">
           <h3><span className="badge-live">LIVE</span> بازی‌های زنده</h3>

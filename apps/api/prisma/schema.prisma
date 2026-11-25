@@ -81,6 +81,8 @@ model Event {
   hasOdds      Boolean     @default(false)
   /// Hidden by an admin; never shown to customers.
   hidden       Boolean     @default(false)
+  /// Suspended by an admin: every market locked, regardless of what the feed says.
+  suspended    Boolean     @default(false)
   scoreHome    Int?
   scoreAway    Int?
   oddsSyncedAt DateTime?
@@ -228,17 +230,20 @@ enum PaymentStatus {
 }
 
 model Payment {
-  id          String        @id @default(uuid())
-  userId      Int
-  user        User          @relation(fields: [userId], references: [id])
-  kind        PaymentKind
-  amount      BigInt
-  status      PaymentStatus @default(pending)
-  gateway     String
-  gatewayRef  String?
-  iban        String?
-  createdAt   DateTime      @default(now())
-  completedAt DateTime?
+  id           String        @id @default(uuid())
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id])
+  kind         PaymentKind
+  amount       BigInt
+  status       PaymentStatus @default(pending)
+  gateway      String
+  gatewayRef   String?
+  iban         String?
+  /// Admin who approved/rejected a withdrawal, and their note (reason or bank reference).
+  reviewedById Int?
+  reviewNote   String?
+  createdAt    DateTime      @default(now())
+  completedAt  DateTime?
 
   @@index([userId, createdAt])
   @@index([kind, status])
@@ -335,4 +340,88 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- admin
+
+enum AdminRole {
+  superadmin
+  operator
+  finance
+  content
+}
+
+model AdminUser {
+  id           Int             @id @default(autoincrement())
+  email        String          @unique
+  name         String
+  role         AdminRole
+  /// scrypt$N$r$p$salt$hash
+  passwordHash String
+  /// Base32 TOTP secret; null = 2FA not enrolled (refused in production).
+  totpSecret   String?
+  active       Boolean         @default(true)
+  failedLogins Int             @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime        @default(now())
+  sessions     AdminSession[]
+  audit        AdminAuditLog[]
+  media        Media[]
+}
+
+model AdminSession {
+  /// sha256 of the cookie token
+  id        String    @id
+  adminId   Int
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  ip        String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([adminId])
+}
+
+model AdminAuditLog {
+  id        BigInt    @id @default(autoincrement())
+  adminId   Int
+  admin     AdminUser @relation(fields: [adminId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  payload   Json?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model Banner {
+  id        Int       @id @default(autoincrement())
+  title     String
+  subtitle  String?
+  tag       String?
+  ctaText   String?
+  linkUrl   String?
+  imageUrl  String?
+  sort      Int       @default(0)
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Media {
+  id           String    @id @default(uuid())
+  fileName     String
+  url          String
+  mime         String
+  size         Int
+  uploadedById Int
+  uploadedBy   AdminUser @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime  @default(now())
 }
