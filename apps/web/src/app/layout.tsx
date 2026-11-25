@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { BetslipProvider } from "@/components/BetslipProvider";
 import { SessionProvider } from "@/components/SessionProvider";
+import { SupportWidget } from "@/components/SupportChat";
 import { AuthModal, BottomNav, Header, Toast } from "@/components/Chrome";
 
 export const metadata: Metadata = {
@@ -35,10 +36,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <span className="age">18+</span>
               بازی مسئولانه: فقط با مبلغی پیش‌بینی کنید که از دست دادنش برایتان مشکلی ایجاد نکند.
             </span>
-            <span className="num">© {new Date().getFullYear()} Onbet</span>
+            <span><a href="/support" style={{ color: "var(--primary)", marginLeft: 16 }}>پشتیبانی و سؤالات متداول</a> <span className="num">© {new Date().getFullYear()} Onbet</span></span>
           </footer>
           <BottomNav />
           <AuthModal />
+          <SupportWidget />
           <Toast />
         </BetslipProvider>
         </SessionProvider>

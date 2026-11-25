@@ -24,6 +24,8 @@ const ACTIONS: Record<string, string> = {
   "media.upload": "آپلود تصویر",
   "sync.run": "همگام‌سازی دستی",
   "settlement.run": "تسویه‌ی دستی",
+  "support.reply": "پاسخ پشتیبانی",
+  "support.close": "بستن گفتگوی پشتیبانی",
 };
 
 export default function ActivityPage() {

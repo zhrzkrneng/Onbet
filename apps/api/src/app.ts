@@ -19,6 +19,9 @@ import { fileURLToPath } from "node:url";
 import { createProviderFromEnv, type OddsProvider } from "@onbet/feed";
 import { AdminAuthService } from "./admin/auth.js";
 import { adminRoutes, MAX_UPLOAD_BYTES } from "./admin/routes.js";
+import { adminSupportRoutes } from "./admin/support-routes.js";
+import { SupportService, type SupportNotifier } from "./support/service.js";
+import { supportRoutes } from "./routes/support.js";
 
 export const DEFAULT_UPLOAD_DIR = fileURLToPath(new URL("../uploads/", import.meta.url));
 
@@ -32,6 +35,9 @@ export interface AppOptions {
   feed?: OddsProvider;
   uploadDir?: string;
   require2fa?: boolean;
+  /** Support service (server.ts passes one wired to Telegram); created if omitted. */
+  support?: SupportService;
+  supportNotifier?: SupportNotifier;
   /** Overrides on top of readConfig() (tests). */
   config?: Partial<Pick<Config, "auth" | "bets" | "payments" | "production">>;
 }
@@ -68,11 +74,16 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(walletRoutes, { auth, wallet });
   await app.register(betRoutes, { auth, bets });
 
+  const support = opts.support ?? new SupportService(opts.db, opts.supportNotifier ?? null, now);
+  await app.register(supportRoutes, { auth, support, secureCookies: cfg.production });
+
   const require2fa = opts.require2fa ?? (cfg.production || process.env.ADMIN_REQUIRE_2FA === "true");
+  const adminAuth = new AdminAuthService(opts.db, { require2fa, now });
+  await app.register(adminSupportRoutes, { db: opts.db, adminAuth, support });
   let feed = opts.feed;
   await app.register(adminRoutes, {
     db: opts.db,
-    adminAuth: new AdminAuthService(opts.db, { require2fa, now }),
+    adminAuth,
     secureCookies: cfg.production,
     uploadDir,
     marginPercent: cfg.marginPercent,

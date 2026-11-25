@@ -17,7 +17,9 @@ export function Betslip() {
   const [stakeText, setStakeText] = useState(fmtMoney(slip.stake));
   const [acceptChanges, setAcceptChanges] = useState(true);
 
-  useEffect(() => setStakeText(fmtMoney(slip.stake)), [slip.stake]);
+  useEffect(() => {
+    setStakeText(fmtMoney(slip.stake));
+  }, [slip.stake]);
 
   const session = useSession();
   const [busy, setBusy] = useState(false);

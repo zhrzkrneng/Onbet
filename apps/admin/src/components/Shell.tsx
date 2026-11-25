@@ -21,6 +21,7 @@ const NAV: { href: string; icon: string; label: string; perm?: string; group?: s
   { href: "/events", icon: "⚽", label: "بازی‌ها", perm: "catalog" },
   { href: "/leagues", icon: "🗂", label: "لیگ‌ها و حاشیه", perm: "catalog" },
   { href: "/content", icon: "🖼", label: "محتوا و تصاویر", perm: "content" },
+  { href: "/support", icon: "💬", label: "پشتیبانی", perm: "support" },
   { href: "/users", icon: "👥", label: "کاربران", perm: "users.read", group: "کاربران و مالی" },
   { href: "/bets", icon: "🧾", label: "شرط‌ها", perm: "bets.read" },
   { href: "/finance", icon: "💰", label: "مالی و برداشت", perm: "finance" },
@@ -59,7 +60,9 @@ export function Shell({ children }: { children: ReactNode }) {
     if (path === "/login") return;
     call<AdminMe>("/me").then(setMe).catch(() => {});
   }, [path]);
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    setOpen(false);
+  }, [path]);
 
   if (path === "/login") return <>{children}</>;
   if (!me) return <div className="boot"><div className="skel" style={{ width: 220, height: 24 }} /></div>;

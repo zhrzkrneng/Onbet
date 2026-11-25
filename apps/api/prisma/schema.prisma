@@ -425,3 +425,63 @@ model Media {
   uploadedBy   AdminUser @relation(fields: [uploadedById], references: [id])
   createdAt    DateTime  @default(now())
 }
+
+// ---------------------------------------------------------------- support
+
+enum SupportChannel {
+  web
+  telegram
+}
+
+enum SupportStatus {
+  bot
+  waiting_agent
+  agent
+  closed
+}
+
+enum SupportSender {
+  user
+  bot
+  agent
+}
+
+model SupportConversation {
+  id             Int              @id @default(autoincrement())
+  channel        SupportChannel
+  /// Logged-in customer (web)
+  userId         Int?
+  /// Anonymous visitor key (web cookie)
+  guestKey       String?          @unique
+  /// Telegram private chat id (telegram channel)
+  telegramChatId BigInt?          @unique
+  telegramName   String?
+  status         SupportStatus    @default(bot)
+  lastMessageAt  DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  messages       SupportMessage[]
+  relays         SupportRelay[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId])
+}
+
+model SupportMessage {
+  id             Int                 @id @default(autoincrement())
+  conversationId Int
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         SupportSender
+  text           String
+  agentName      String?
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, id])
+}
+
+/// Maps a message posted in the operators' Telegram group to its conversation (agents reply to it).
+model SupportRelay {
+  opsMessageId   BigInt              @id
+  conversationId Int
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now())
+}

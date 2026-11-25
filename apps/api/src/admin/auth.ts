@@ -27,11 +27,12 @@ export type Permission =
   | "bets.void"
   | "finance"
   | "content"
+  | "support"
   | "audit";
 
 export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
-  superadmin: ["catalog", "sync", "users.read", "users.write", "wallet.adjust", "bets.read", "bets.void", "finance", "content", "audit"],
-  operator: ["catalog", "sync", "bets.read", "audit"],
+  superadmin: ["catalog", "sync", "users.read", "users.write", "wallet.adjust", "bets.read", "bets.void", "finance", "content", "support", "audit"],
+  operator: ["catalog", "sync", "bets.read", "support", "audit"],
   finance: ["users.read", "users.write", "wallet.adjust", "bets.read", "finance"],
   content: ["content"],
 };

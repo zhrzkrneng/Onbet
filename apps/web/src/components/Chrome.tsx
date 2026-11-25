@@ -15,7 +15,9 @@ export function Header() {
   const { me, logout } = useSession();
   const [menu, setMenu] = useState(false);
   const on = (p: string) => ((p === "/" ? path === "/" : path.startsWith(p)) ? "on" : "");
-  useEffect(() => setMenu(false), [path]);
+  useEffect(() => {
+    setMenu(false);
+  }, [path]);
   return (
     <header className="hdr">
       <Link href="/" aria-label="صفحه اصلی">
@@ -25,6 +27,7 @@ export function Header() {
         <Link className={on("/sports")} href="/sports/soccer">ورزش‌ها</Link>
         <Link className={`live ${on("/live")}`} href="/live">زنده</Link>
         {me && <Link className={on("/bets")} href="/bets">شرط‌های من</Link>}
+        <Link className={on("/support")} href="/support">پشتیبانی</Link>
       </nav>
       <div className="search" aria-hidden="true">🔍 جستجوی تیم، لیگ یا بازی</div>
       <div className="sp" />

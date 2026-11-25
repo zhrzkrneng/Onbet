@@ -71,7 +71,7 @@ export async function freshDb(): Promise<Db> {
   if (!new URL(url).pathname.endsWith("_test")) throw new Error(`refusing to truncate non-test database: ${new URL(url).pathname}`);
   const db = createDb();
   await db.$executeRawUnsafe(
-    'TRUNCATE "AdminAuditLog","AdminSession","Media","AdminUser","Banner","BetSelection","Bet","LedgerEntry","Payment","Wallet","Session","OtpCode","User","OddsHistory","Outcome","Market","Event","Team","League","Sport","SyncRun","Setting" RESTART IDENTITY CASCADE',
+    'TRUNCATE "SupportRelay","SupportMessage","SupportConversation","AdminAuditLog","AdminSession","Media","AdminUser","Banner","BetSelection","Bet","LedgerEntry","Payment","Wallet","Session","OtpCode","User","OddsHistory","Outcome","Market","Event","Team","League","Sport","SyncRun","Setting" RESTART IDENTITY CASCADE',
   );
   return db;
 }
