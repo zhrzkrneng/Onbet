@@ -21,6 +21,7 @@ apps/
   web/        سایت مشتری
   admin/      پنل ادمین
   api/        بک‌اند NestJS
+  mobile/     اپ موبایل React Native (Expo)
 packages/
   ui/         کامپوننت‌ها و توکن‌های طراحی مشترک
   types/      تایپ‌های مشترک
@@ -122,7 +123,18 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
 ### ۶.۳ پرداخت
 درگاه پرداخت، کیف پول، واریز/برداشت و دفتر کل کاملاً داخلی Onbet است و به منبع داده وابسته نیست. **توجه:** چون شرط‌ها در Onbet ثبت می‌شوند، Onbet خودش طرف شرط است و پرداخت برد کاربران از موجودی Onbet انجام می‌شود؛ مدیریت ریسک بند ۶.۲ ضروری است.
 
-## ۷. امنیت و انطباق
+## ۷. پشتیبانی از اپلیکیشن موبایل
+| بخش | توضیح |
+|---|---|
+| اپ | `apps/mobile` با React Native (Expo)؛ همان API و پکیج `types` |
+| اعلان‌ها | ماژول Notifications: FCM (اندروید) و APNs (iOS)؛ رویدادها: گل، شروع بازی محبوب، برد/باخت شرط، تغییر ضریب، تأیید برداشت |
+| جداول جدید | `devices(id, user_id, platform, push_token, app_version, last_seen)` · `notification_prefs(user_id, type, enabled)` · `favorites(user_id, entity, entity_id)` |
+| کش‌اوت | `POST /bets/:id/cashout/quote` (پیشنهاد لحظه‌ای، اعتبار ۵ ثانیه) و `POST /bets/:id/cashout` در یک تراکنش با Ledger |
+| ورود بیومتریک | کلید در Keychain/Keystore گوشی؛ سرور Refresh Token وابسته به دستگاه صادر می‌کند؛ `POST /auth/device` |
+| نسخه | `GET /app/version` (حداقل نسخه‌ی مجاز، لینک APK) برای به‌روزرسانی اجباری |
+| ویجت | `GET /widgets/live?favorites=1` پاسخ سبک برای ویجت صفحه‌ی اصلی |
+
+## ۸. امنیت و انطباق
 - رمزها با Argon2، ورود دومرحله‌ای برای ادمین.
 - همه عملیات مالی داخل تراکنش دیتابیس و با Idempotency-Key.
 - Rate limit روی ورود و ثبت شرط؛ لاگ ممیزی برای ادمین‌ها.
