@@ -126,7 +126,26 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
 - **راه‌های عملی:**
   1. **تجمیع‌کننده‌های ضرایب که ضرایب 1xbet را از طریق API می‌دهند:** مثل OddsPapi (سطح رایگان ۲۵۰ درخواست در ماه) و SportsGameOdds. با فیلتر `bookmaker=1xbet` همان بازی‌ها و ضرایب 1xbet دریافت می‌شود. پیاده‌سازی: `OddsPapiProvider` / `SportsGameOddsProvider`. پیش از استفاده‌ی تجاری، قوانین استفاده و مجوز آن‌ها بررسی شود.
   2. **تماس مستقیم با 1xbet** برای قرارداد اختصاصی؛ در صورت موفقیت فقط `OneXBetProvider` اضافه می‌شود.
-- **وضعیت:** منتظر تأیید کاربر برای گزینه‌ی ۱.
+- **وضعیت:** ✅ کاربر گزینه‌ی ۱ با **OddsPapi** را تأیید کرد (۱۴۰۵/۰۹/۰۵) و پیاده‌سازی شد.
+
+### ۶.۳.۱ پیاده‌سازی: پکیج `packages/feed` (`@onbet/feed`)
+| فایل | نقش |
+|---|---|
+| `src/types.ts` | مدل‌های نرمال‌شده: Sport، League، SportEvent، Market، Outcome، Score، Settlement |
+| `src/provider.ts` | رابط `OddsProvider` (تمام منابع داده آن را پیاده می‌کنند) |
+| `src/oddspapi/client.ts` | کلاینت HTTP: کلید `apiKey` در query، رعایت فاصله‌ی زمانی هر endpoint، تلاش مجدد روی `RATE_LIMITED` با `retryMs`، خطای `QuotaExceededError` |
+| `src/oddspapi/provider.ts` | `OddsPapiProvider` با `bookmaker=1xbet`: fixtures ← رویدادها، odds ← بازارها، scores، settlements؛ کش نام بازارها |
+| `src/mock/provider.ts` | `MockProvider` برای توسعه بدون مصرف سهمیه |
+| `src/margin.ts` | `applyMargin`: ضریب ÷ (۱ + حاشیه)، گرد به پایین، حداقل 1.01 |
+| `src/factory.ts` | اگر `ODDSPAPI_API_KEY` ست باشد OddsPapi، وگرنه Mock |
+| `src/cli.ts` | تست دود: `npm run feed:smoke` (حدود ۴ درخواست در حالت واقعی) |
+
+**جزئیات OddsPapi v4:** آدرس `https://api.oddspapi.io/v4`، اسلاگ بوکمیکر `1xbet`، شناسه‌ی بازار/نتیجه بین همه‌ی بوکمیکرها ثابت است (مثلاً 101 = نتیجه‌ی نهایی با نتایج 101/102/103)، ضرایب اعشاری در `bookmakerOdds.1xbet.markets.{marketId}.outcomes.{outcomeId}.players.0.price`، وضعیت بازی `statusId` (0 پیش‌رو، 1 زنده، 2 تمام، 3 لغو).
+
+**محدودیت‌ها (مهم):**
+- پلن رایگان فقط **۲۵۰ درخواست در ماه** است؛ برای توسعه کافی است، برای سایت واقعی **پلن پولی لازم است**.
+- نسخه‌ی v4 **WebSocket ندارد**؛ ضرایب زنده با Polling خوانده می‌شود (حداقل ۰.۵ ثانیه بین درخواست‌های odds). WebSocket در v5 (سازمانی) است.
+- طبق قوانین OddsPapi، فروش مجدد داده به‌صورت «محصول مستقل» ممنوع است؛ نمایش در سایت شرط‌بندی صراحتاً ذکر نشده و **پیش از راه‌اندازی تجاری باید از OddsPapi استعلام شود**.
 
 ### ۶.۴ پرداخت
 درگاه پرداخت، کیف پول، واریز/برداشت و دفتر کل کاملاً داخلی Onbet است و به منبع داده وابسته نیست. **توجه:** چون شرط‌ها در Onbet ثبت می‌شوند، Onbet خودش طرف شرط است و پرداخت برد کاربران از موجودی Onbet انجام می‌شود؛ مدیریت ریسک بند ۶.۲ ضروری است.
