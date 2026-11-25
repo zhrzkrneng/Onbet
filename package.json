@@ -10,7 +10,11 @@
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "feed:smoke": "npm run smoke -w @onbet/feed"
+    "feed:smoke": "npm run smoke -w @onbet/feed",
+    "db:up": "docker compose up -d --wait",
+    "db:push": "npm run db:push -w @onbet/api",
+    "api:dev": "npm run dev -w @onbet/api",
+    "sync:once": "npm run sync:once -w @onbet/api"
   },
   "engines": {
     "node": ">=20"

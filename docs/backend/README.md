@@ -8,7 +8,7 @@
 |---|---|---|
 | فرانت مشتری | Next.js 15 (React) + TypeScript + Tailwind | SSR برای سئو، RTL، سرعت |
 | پنل ادمین | Next.js (اپ جدا در همان مونوریپو) + TanStack Table | جداسازی امنیتی |
-| API | NestJS (Node.js + TypeScript) | ماژولار، مناسب سیستم مالی |
+| API | Fastify 5 (Node.js + TypeScript) + Prisma 6 | سبک و سریع؛ ساختار ماژولار در پوشه‌ها (به‌جای NestJS، بند ۶.۵) |
 | دیتابیس | PostgreSQL | تراکنش‌های ACID برای کیف پول |
 | کش و صف | Redis + BullMQ | ضرایب لحظه‌ای، تسویه شرط‌ها |
 | بلادرنگ | WebSocket (Socket.IO) | به‌روزرسانی ضرایب و نتایج زنده |
@@ -150,6 +150,25 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
 
 ### ۶.۴ پرداخت
 درگاه پرداخت، کیف پول، واریز/برداشت و دفتر کل کاملاً داخلی Onbet است و به منبع داده وابسته نیست. **توجه:** چون شرط‌ها در Onbet ثبت می‌شوند، Onbet خودش طرف شرط است و پرداخت برد کاربران از موجودی Onbet انجام می‌شود؛ مدیریت ریسک بند ۶.۲ ضروری است.
+
+## ۶.۵ سرور API — پیاده‌سازی فاز ۱ (`apps/api`)
+
+**تغییر تصمیم فناوری:** به‌جای NestJS از **Fastify 5** استفاده شد (سبک‌تر، سریع‌تر، تست ساده‌تر با `inject`). ساختار ماژولار در پوشه‌ها حفظ می‌شود. ORM: **Prisma 6** روی **PostgreSQL 17** (Docker، پورت 5433).
+
+| بخش | فایل |
+|---|---|
+| مدل داده | `prisma/schema.prisma`: Sport، League (با `marginPercent` اختصاصی)، Team، Event (`hidden`، امتیاز، `oddsSyncedAt`)، Market (`syncedAt`)، Outcome (`sourceOdds` و `odds` با حاشیه)، OddsHistory، SyncRun، Setting |
+| همگام‌سازی | `src/sync/sync.service.ts`: `syncSports` · `syncEvents(sport)` · `syncOdds(eventIds)` (اعمال حاشیه، ثبت تاریخچه فقط هنگام تغییر، تعلیق بازارهای حذف‌شده) · `syncScores` · `pickOddsTargets` (اول زنده، بعد نزدیک‌ترین) |
+| زمان‌بند | `src/sync/worker.ts`: دور بازی‌ها هر `SYNC_EVENTS_INTERVAL_SEC`، ضرایب هر `SYNC_ODDS_INTERVAL_SEC` برای `SYNC_ODDS_MAX_EVENTS` بازی. پیش‌فرض **خاموش** (سهمیه‌ی رایگان) |
+| API عمومی | `src/routes/public.ts`: `/health`، `/v1/sports`، `/v1/sports/:slug/leagues`، `/v1/events`، `/v1/events/:id` |
+| تعلیق ضرایب کهنه | هنگام پاسخ: بازار بازی زنده‌ای که بیش از `STALE_LIVE_SECONDS` همگام نشده، معلق و غیرفعال نمایش داده می‌شود |
+| تست | ۱۱ تست یکپارچه روی دیتابیس جداگانه‌ی `onbet_test` |
+
+**آزمایش با داده‌ی واقعی (۱۴۰۵/۰۹/۰۵):** یک دور همگام‌سازی با ۶ درخواست، ۲۷۵ بازی فوتبال و ۱۰۴۹ ضریب برای ۳ بازی را در دیتابیس ذخیره کرد؛ API آن‌ها را با حاشیه‌ی ۳٪ برگرداند.
+
+**مصرف سهمیه:** هر دور = ۱ درخواست به ازای هر ورزش + ۱ درخواست به ازای هر بازی برای ضرایب (+۱ برای لیست بازارها در هر اجرای برنامه). با پلن رایگان (۲۵۰/ماه) فقط همگام‌سازی دستی ممکن است.
+
+**نکات محیط توسعه:** Docker Hub از این شبکه خطای 403 می‌دهد؛ ایمیج رسمی postgres از آینه‌ی `public.ecr.aws/docker/library` گرفته می‌شود. تست‌ها فقط روی دیتابیسی که نامش به `_test` ختم شود اجرا می‌شوند.
 
 ## ۷. پشتیبانی از اپلیکیشن موبایل
 | بخش | توضیح |

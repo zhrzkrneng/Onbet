@@ -1,0 +1,159 @@
+// Onbet database schema (PostgreSQL).
+// Catalog rows (sport/league/team/event/market/outcome) are keyed by (provider, externalId)
+// so a second data source can be added without collisions.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  upcoming
+  live
+  finished
+  cancelled
+}
+
+model Sport {
+  id         Int      @id @default(autoincrement())
+  provider   String
+  externalId String
+  slug       String
+  name       String
+  enabled    Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  leagues    League[]
+  events     Event[]
+
+  @@unique([provider, externalId])
+  @@unique([provider, slug])
+}
+
+model League {
+  id            Int      @id @default(autoincrement())
+  provider      String
+  externalId    String
+  sportId       Int
+  sport         Sport    @relation(fields: [sportId], references: [id])
+  name          String
+  country       String?
+  enabled       Boolean  @default(true)
+  /// Overrides the global margin for this league (percent). Null = use global.
+  marginPercent Decimal? @db.Decimal(5, 2)
+  events        Event[]
+
+  @@unique([provider, externalId])
+  @@index([sportId])
+}
+
+model Team {
+  id         Int     @id @default(autoincrement())
+  provider   String
+  externalId String
+  name       String
+  shortName  String?
+  abbr       String?
+  logoUrl    String?
+  homeEvents Event[] @relation("HomeTeam")
+  awayEvents Event[] @relation("AwayTeam")
+
+  @@unique([provider, externalId])
+}
+
+model Event {
+  id           Int         @id @default(autoincrement())
+  provider     String
+  externalId   String
+  sportId      Int
+  sport        Sport       @relation(fields: [sportId], references: [id])
+  leagueId     Int
+  league       League      @relation(fields: [leagueId], references: [id])
+  homeTeamId   Int
+  homeTeam     Team        @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeamId   Int
+  awayTeam     Team        @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  startAt      DateTime
+  status       EventStatus
+  hasOdds      Boolean     @default(false)
+  /// Hidden by an admin; never shown to customers.
+  hidden       Boolean     @default(false)
+  scoreHome    Int?
+  scoreAway    Int?
+  oddsSyncedAt DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  markets      Market[]
+
+  @@unique([provider, externalId])
+  @@index([status, startAt])
+  @@index([leagueId])
+}
+
+model Market {
+  id         Int       @id @default(autoincrement())
+  eventId    Int
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  externalId String
+  name       String
+  type       String?
+  line       Decimal?  @db.Decimal(6, 2)
+  period     String?
+  suspended  Boolean   @default(false)
+  /// Last time the feed confirmed this market (used for stale-odds suspension).
+  syncedAt   DateTime  @default(now())
+  outcomes   Outcome[]
+
+  @@unique([eventId, externalId])
+}
+
+model Outcome {
+  id         Int           @id @default(autoincrement())
+  marketId   Int
+  market     Market        @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  externalId String
+  name       String
+  /// Odds as received from the source bookmaker.
+  sourceOdds Decimal       @db.Decimal(8, 3)
+  /// Odds shown on Onbet (source odds with margin applied).
+  odds       Decimal       @db.Decimal(8, 2)
+  active     Boolean       @default(true)
+  updatedAt  DateTime      @updatedAt
+  history    OddsHistory[]
+
+  @@unique([marketId, externalId])
+}
+
+model OddsHistory {
+  id         BigInt   @id @default(autoincrement())
+  outcomeId  Int
+  outcome    Outcome  @relation(fields: [outcomeId], references: [id], onDelete: Cascade)
+  sourceOdds Decimal  @db.Decimal(8, 3)
+  odds       Decimal  @db.Decimal(8, 2)
+  changedAt  DateTime @default(now())
+
+  @@index([outcomeId, changedAt])
+}
+
+model SyncRun {
+  id         Int       @id @default(autoincrement())
+  provider   String
+  kind       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  requests   Int       @default(0)
+  itemCount  Int       @default(0)
+  ok         Boolean   @default(false)
+  error      String?
+
+  @@index([startedAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

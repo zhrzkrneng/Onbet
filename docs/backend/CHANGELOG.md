@@ -2,6 +2,7 @@
 
 | تاریخ | نسخه | تغییر |
 |---|---|---|
+| 2026-11-26 | 0.5.0 | سرور API (`apps/api`): Fastify + Prisma + PostgreSQL (Docker)، مدل داده، سرویس همگام‌سازی فید با حاشیه و تاریخچه‌ی ضرایب، زمان‌بند، ۵ endpoint عمومی، تعلیق ضرایب کهنه، ۱۱ تست؛ تغییر NestJS ← Fastify |
 | 2026-11-26 | 0.4.0 | مونوریپو (npm workspaces) + پکیج `@onbet/feed`: رابط OddsProvider، آداپتور OddsPapi با ضرایب 1xbet، MockProvider، حاشیه‌ی سود، ۱۴ تست، اسکریپت smoke |
 | 2026-11-26 | 0.3.1 | ثبت انتخاب کاربر (ضرایب 1xbet) و نتیجه‌ی بررسی: API رسمی عمومی وجود ندارد؛ پیشنهاد تجمیع‌کننده‌ها (OddsPapi، SportsGameOdds) با فیلتر 1xbet |
 | 2026-11-26 | 0.3.0 | پشتیبانی اپ موبایل: Push (FCM/APNs)، جداول devices/notification_prefs/favorites، کش‌اوت، ورود بیومتریک، بررسی نسخه، API ویجت |

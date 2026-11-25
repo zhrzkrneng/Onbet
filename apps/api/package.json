@@ -1,0 +1,29 @@
+{
+  "name": "@onbet/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Onbet API: REST endpoints + odds feed sync into PostgreSQL",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "sync:once": "tsx src/sync/cli.ts",
+    "db:push": "tsx scripts/prisma.ts db push",
+    "db:generate": "tsx scripts/prisma.ts generate",
+    "db:studio": "tsx scripts/prisma.ts studio",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx scripts/test.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@onbet/feed": "*",
+    "@prisma/client": "^6.1.0",
+    "fastify": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "prisma": "^6.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
