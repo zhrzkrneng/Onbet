@@ -31,10 +31,11 @@ for (const e of events.slice(0, 5)) {
   console.log(`  [${e.status}] ${e.startAt.toISOString()}  ${e.home.name} - ${e.away.name}  (${e.leagueName})`);
 }
 
-const first = events[0];
+const first = events.find((e) => e.status === "live") ?? events.find((e) => e.status === "upcoming");
 if (first) {
   const markets = await provider.getMarkets(first.id);
-  const main = markets.find((m) => m.type === "1x2") ?? markets[0];
+  // 101 = Full Time Result (1X2) in OddsPapi's global market ids.
+  const main = markets.find((m) => m.id === "101") ?? markets.find((m) => m.type === "1x2") ?? markets[0];
   console.log(`markets for ${first.home.name} - ${first.away.name}: ${markets.length}`);
   if (main) {
     const [ours] = applyMarginToMarkets([main], margin);
