@@ -12,9 +12,11 @@
     "db:generate": "tsx scripts/prisma.ts generate",
     "db:studio": "tsx scripts/prisma.ts studio",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx scripts/test.ts"
+    "test": "tsx scripts/test.ts",
+    "settle:once": "tsx src/settlement/cli.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.0.1",
     "@fastify/cors": "^10.0.1",
     "@onbet/feed": "*",
     "@prisma/client": "^6.1.0",

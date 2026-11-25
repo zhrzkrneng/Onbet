@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { EventStatus, Prisma } from "@prisma/client";
 import type { Db } from "../db.js";
+import { isMarketSuspended } from "../rules.js";
 
 const STATUSES = ["upcoming", "live", "finished", "cancelled"] as const;
 /** OddsPapi global id of "Full Time Result" (1X2). */
@@ -29,11 +30,7 @@ export async function publicRoutes(app: FastifyInstance, opts: PublicRoutesOptio
   const now = opts.now ?? (() => new Date());
 
   const marketDto = (m: MarketRow, ev: { status: EventStatus; startAt: Date }) => {
-    const t = now().getTime();
-    const stale = ev.status === "live" && t - m.syncedAt.getTime() > opts.staleLiveSeconds * 1000;
-    // Kick-off has passed but we have not seen the event go live yet: pre-match odds must not be bettable.
-    const startedUnconfirmed = ev.status === "upcoming" && ev.startAt.getTime() <= t;
-    const suspended = m.suspended || stale || startedUnconfirmed || ev.status === "finished" || ev.status === "cancelled";
+    const suspended = isMarketSuspended(m, ev, now(), opts.staleLiveSeconds);
     return {
       id: m.id,
       key: m.externalId,

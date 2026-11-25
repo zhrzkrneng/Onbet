@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { BetslipProvider } from "@/components/BetslipProvider";
+import { SessionProvider } from "@/components/SessionProvider";
 import { AuthModal, BottomNav, Header, Toast } from "@/components/Chrome";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <SessionProvider>
         <BetslipProvider>
           <Header />
           {children}
@@ -39,6 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <AuthModal />
           <Toast />
         </BetslipProvider>
+        </SessionProvider>
       </body>
     </html>
   );

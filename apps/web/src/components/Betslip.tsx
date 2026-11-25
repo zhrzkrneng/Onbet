@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { MIN_STAKE, parseStake } from "@/lib/betslip";
-import { fmtMoney, fmtOdds } from "@/lib/i18n";
+import { apiFetch, ClientError, errorMessage } from "@/lib/client";
+import { fmtMoney, fmtOdds, outcomeLabel } from "@/lib/i18n";
 import { useBetslip } from "./BetslipProvider";
+import { useSession } from "./SessionProvider";
 
 const QUICK = [100_000, 200_000, 500_000, 1_000_000];
+const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
 export function Betslip() {
   const slip = useBetslip();
@@ -15,10 +19,51 @@ export function Betslip() {
 
   useEffect(() => setStakeText(fmtMoney(slip.stake)), [slip.stake]);
 
-  const place = () => {
-    if (summary.error) return;
-    // Accounts and wallet are the next phase; placing a bet requires signing in.
-    slip.setAuthOpen(true);
+  const session = useSession();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; walletLink?: boolean } | null>(null);
+  // One key per slip attempt: a double click or network retry never places the same slip twice.
+  const keyRef = useRef<string>(newKey());
+
+  // Any change to the slip is a new attempt (the error message stays visible until the next attempt).
+  useEffect(() => {
+    keyRef.current = newKey();
+  }, [selections, slip.type, slip.stake]);
+
+  const place = async () => {
+    if (summary.error || busy) return;
+    if (!session.me) {
+      slip.setAuthOpen(true);
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await apiFetch<{ bets: { id: number }[] }>("/v1/bets", {
+        method: "POST",
+        body: {
+          type: summary.type,
+          stake: slip.stake,
+          acceptOddsChanges: acceptChanges,
+          idempotencyKey: keyRef.current,
+          selections: selections.map((s) => ({ outcomeId: s.outcomeId, odds: s.odds })),
+        },
+      });
+      slip.clear();
+      slip.setSheetOpen(false);
+      slip.showToast(r.bets.length > 1 ? `✅ ${r.bets.length} شرط ثبت شد` : "✅ شرط شما ثبت شد");
+      void session.refresh();
+    } catch (e) {
+      if (e instanceof ClientError && e.code === "odds_changed") slip.applyOddsChanges((e.data.changes as { outcomeId: number; odds: number }[]) ?? []);
+      if (e instanceof ClientError && e.code === "selection_unavailable") slip.markUnavailable((e.data.outcomeIds as number[]) ?? []);
+      if (e instanceof ClientError && e.code === "unauthorized") {
+        await session.refresh();
+        slip.setAuthOpen(true);
+      }
+      setMessage({ text: errorMessage(e), walletLink: e instanceof ClientError && e.code === "insufficient_balance" });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -27,7 +72,9 @@ export function Betslip() {
         <button className="on">
           برگه شرط <span className="cnt">{selections.length}</span>
         </button>
-        <button onClick={() => slip.setAuthOpen(true)}>شرط‌های من</button>
+        <Link href="/bets" style={{ flex: 1, padding: 12, color: "var(--muted)", textAlign: "center", fontWeight: 500 }} onClick={() => slip.setSheetOpen(false)}>
+          شرط‌های من
+        </Link>
       </div>
 
       {selections.length === 0 ? (
@@ -51,20 +98,23 @@ export function Betslip() {
             </button>
           </div>
           <div className="sitems">
-            {selections.map((s) => (
-              <div className="sitem" key={s.outcomeId}>
-                <button className="x" aria-label="حذف" onClick={() => slip.remove(s.outcomeId)}>
-                  ✕
-                </button>
-                <div className="m">
-                  <span dir="ltr">{s.eventName}</span> · {s.marketName}
+            {selections.map((s) => {
+              const off = slip.unavailable.includes(s.outcomeId);
+              return (
+                <div className="sitem" key={s.outcomeId} style={off ? { opacity: 0.6, outline: "1px solid var(--live)" } : undefined}>
+                  <button className="x" aria-label="حذف" onClick={() => slip.remove(s.outcomeId)}>
+                    ✕
+                  </button>
+                  <div className="m">
+                    <span dir="ltr">{s.eventName}</span> · {s.marketName}
+                  </div>
+                  <div className="p">
+                    <span dir="auto">{outcomeLabel(s.pick)}</span>
+                    {off ? <span style={{ color: "var(--live)", fontSize: 12 }}>معلق</span> : <span className="num">{fmtOdds(s.odds)}</span>}
+                  </div>
                 </div>
-                <div className="p">
-                  <span dir="auto">{s.pick}</span>
-                  <span className="num">{fmtOdds(s.odds)}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="sfoot">
             {summary.type === "multi" && (
@@ -105,11 +155,21 @@ export function Betslip() {
               <b className="num">{fmtMoney(summary.potentialWin)}</b>
             </div>
             {summary.error === "min_stake" && <div className="err">حداقل مبلغ شرط {fmtMoney(MIN_STAKE)} تومان است.</div>}
+            {message && (
+              <div className="err" role="alert">
+                {message.text}{" "}
+                {message.walletLink && (
+                  <Link href="/wallet" style={{ color: "var(--primary)" }} onClick={() => slip.setSheetOpen(false)}>
+                    افزایش موجودی ←
+                  </Link>
+                )}
+              </div>
+            )}
             <label className="chk">
               <input type="checkbox" checked={acceptChanges} onChange={(e) => setAcceptChanges(e.target.checked)} /> پذیرش خودکار تغییر ضرایب
             </label>
-            <button className="btn btn-p btn-block" disabled={!!summary.error} onClick={place}>
-              ثبت شرط
+            <button className="btn btn-p btn-block" disabled={!!summary.error || busy || slip.unavailable.some((id) => selections.some((s) => s.outcomeId === id))} onClick={place}>
+              {busy ? "در حال ثبت…" : session.me ? "ثبت شرط" : "ورود و ثبت شرط"}
             </button>
             <button className="more" style={{ width: "100%" }} onClick={slip.clear}>
               پاک کردن همه

@@ -11,8 +11,12 @@ interface BetslipState {
   sheetOpen: boolean;
   authOpen: boolean;
   toast: string | null;
+  /** Outcome ids the server reported as no longer bettable. */
+  unavailable: number[];
   isSelected: (outcomeId: number) => boolean;
   toggle: (s: Selection) => void;
+  applyOddsChanges: (changes: { outcomeId: number; odds: number }[]) => void;
+  markUnavailable: (ids: number[]) => void;
   remove: (outcomeId: number) => void;
   clear: () => void;
   setType: (t: BetType) => void;
@@ -42,6 +46,7 @@ export function BetslipProvider({ children }: { children: ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<number[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -77,17 +82,27 @@ export function BetslipProvider({ children }: { children: ReactNode }) {
       sheetOpen,
       authOpen,
       toast,
+      unavailable,
       isSelected: (id) => selections.some((s) => s.outcomeId === id),
       toggle: (s) => setSelections((list) => toggleSelection(list, s)),
-      remove: (id) => setSelections((list) => list.filter((s) => s.outcomeId !== id)),
-      clear: () => setSelections([]),
+      applyOddsChanges: (changes) =>
+        setSelections((list) => list.map((s) => ({ ...s, odds: changes.find((c) => c.outcomeId === s.outcomeId)?.odds ?? s.odds }))),
+      markUnavailable: setUnavailable,
+      remove: (id) => {
+        setSelections((list) => list.filter((s) => s.outcomeId !== id));
+        setUnavailable((u) => u.filter((x) => x !== id));
+      },
+      clear: () => {
+        setSelections([]);
+        setUnavailable([]);
+      },
       setType,
       setStake,
       setSheetOpen,
       setAuthOpen,
       showToast,
     }),
-    [selections, type, stake, sheetOpen, authOpen, toast, showToast],
+    [selections, type, stake, sheetOpen, authOpen, toast, unavailable, showToast],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

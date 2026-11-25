@@ -7,6 +7,7 @@ export class StubProvider implements OddsProvider {
   events: SportEvent[] = [];
   markets = new Map<string, Market[]>();
   scores = new Map<string, Score>();
+  settlements = new Map<string, Settlement[]>();
   calls = { listEvents: 0, getMarkets: 0 };
 
   async listSports(): Promise<Sport[]> {
@@ -26,8 +27,8 @@ export class StubProvider implements OddsProvider {
   async getScore(eventId: string): Promise<Score | null> {
     return this.scores.get(eventId) ?? null;
   }
-  async getSettlements(): Promise<Settlement[]> {
-    return [];
+  async getSettlements(eventId: string): Promise<Settlement[]> {
+    return this.settlements.get(eventId) ?? [];
   }
 }
 
@@ -70,7 +71,7 @@ export async function freshDb(): Promise<Db> {
   if (!new URL(url).pathname.endsWith("_test")) throw new Error(`refusing to truncate non-test database: ${new URL(url).pathname}`);
   const db = createDb();
   await db.$executeRawUnsafe(
-    'TRUNCATE "OddsHistory","Outcome","Market","Event","Team","League","Sport","SyncRun","Setting" RESTART IDENTITY CASCADE',
+    'TRUNCATE "BetSelection","Bet","LedgerEntry","Payment","Wallet","Session","OtpCode","User","OddsHistory","Outcome","Market","Event","Team","League","Sport","SyncRun","Setting" RESTART IDENTITY CASCADE',
   );
   return db;
 }

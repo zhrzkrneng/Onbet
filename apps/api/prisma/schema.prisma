@@ -111,20 +111,199 @@ model Market {
 }
 
 model Outcome {
-  id         Int           @id @default(autoincrement())
+  id         Int            @id @default(autoincrement())
   marketId   Int
-  market     Market        @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  market     Market         @relation(fields: [marketId], references: [id], onDelete: Cascade)
   externalId String
   name       String
   /// Odds as received from the source bookmaker.
-  sourceOdds Decimal       @db.Decimal(8, 3)
+  sourceOdds Decimal        @db.Decimal(8, 3)
   /// Odds shown on Onbet (source odds with margin applied).
-  odds       Decimal       @db.Decimal(8, 2)
-  active     Boolean       @default(true)
-  updatedAt  DateTime      @updatedAt
+  odds       Decimal        @db.Decimal(8, 2)
+  active     Boolean        @default(true)
+  updatedAt  DateTime       @updatedAt
   history    OddsHistory[]
+  selections BetSelection[]
 
   @@unique([marketId, externalId])
+}
+
+// ---------------------------------------------------------------- accounts
+
+enum UserStatus {
+  active
+  blocked
+}
+
+model User {
+  id               Int        @id @default(autoincrement())
+  /// E.164, e.g. +989121234567
+  phone            String     @unique
+  status           UserStatus @default(active)
+  termsAcceptedAt  DateTime
+  adultConfirmedAt DateTime
+  createdAt        DateTime   @default(now())
+  lastLoginAt      DateTime?
+  wallet           Wallet?
+  sessions         Session[]
+  bets             Bet[]
+  payments         Payment[]
+}
+
+model OtpCode {
+  id         Int       @id @default(autoincrement())
+  phone      String
+  codeHash   String
+  ip         String?
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Session {
+  /// sha256 of the cookie token (the raw token is never stored)
+  id        String    @id
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------- money (Toman, integer)
+
+model Wallet {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @unique
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   BigInt        @default(0)
+  currency  String        @default("IRT")
+  updatedAt DateTime      @updatedAt
+  entries   LedgerEntry[]
+}
+
+enum LedgerType {
+  deposit
+  withdraw_hold
+  withdraw_release
+  bet_stake
+  bet_win
+  bet_refund
+  adjust
+}
+
+model LedgerEntry {
+  id           BigInt     @id @default(autoincrement())
+  walletId     Int
+  wallet       Wallet     @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  type         LedgerType
+  /// Signed amount: + credit, - debit
+  amount       BigInt
+  balanceAfter BigInt
+  refType      String?
+  refId        String?
+  createdAt    DateTime   @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+enum PaymentKind {
+  deposit
+  withdrawal
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  cancelled
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  userId      Int
+  user        User          @relation(fields: [userId], references: [id])
+  kind        PaymentKind
+  amount      BigInt
+  status      PaymentStatus @default(pending)
+  gateway     String
+  gatewayRef  String?
+  iban        String?
+  createdAt   DateTime      @default(now())
+  completedAt DateTime?
+
+  @@index([userId, createdAt])
+  @@index([kind, status])
+}
+
+// ---------------------------------------------------------------- bets
+
+enum BetType {
+  single
+  multi
+}
+
+enum BetStatus {
+  open
+  won
+  lost
+  void
+}
+
+enum SelectionResult {
+  pending
+  win
+  lose
+  half_win
+  half_lose
+  push
+  void
+}
+
+model Bet {
+  id             Int            @id @default(autoincrement())
+  userId         Int
+  user           User           @relation(fields: [userId], references: [id])
+  type           BetType
+  stake          BigInt
+  totalOdds      Decimal        @db.Decimal(12, 2)
+  potentialWin   BigInt
+  status         BetStatus      @default(open)
+  payout         BigInt?
+  idempotencyKey String?
+  placedAt       DateTime       @default(now())
+  settledAt      DateTime?
+  selections     BetSelection[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, placedAt])
+  @@index([status])
+}
+
+model BetSelection {
+  id         Int             @id @default(autoincrement())
+  betId      Int
+  bet        Bet             @relation(fields: [betId], references: [id], onDelete: Cascade)
+  outcomeId  Int
+  outcome    Outcome         @relation(fields: [outcomeId], references: [id])
+  eventId    Int
+  odds       Decimal         @db.Decimal(8, 2)
+  result     SelectionResult @default(pending)
+  /// Text snapshot at placement time (names can change later).
+  eventName  String
+  marketName String
+  pick       String
+
+  @@index([eventId, result])
+  @@index([betId])
 }
 
 model OddsHistory {
