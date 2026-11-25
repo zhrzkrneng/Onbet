@@ -10,3 +10,4 @@ next-env.d.ts.bak
 *.tsbuildinfo
 apps/api/uploads/
 .secrets/
+admin-owner.txt
