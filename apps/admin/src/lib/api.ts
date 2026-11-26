@@ -51,6 +51,7 @@ const MESSAGES: Record<string, string> = {
   kyc_not_pending: "این درخواست قبلاً بررسی شده است.",
   kyc_not_found: "درخواست احراز هویت پیدا نشد.",
   reason_required: "دلیل رد را انتخاب کنید.",
+  invalid_margin: "حاشیه باید بین ۰ تا ۳۰ درصد باشد.",
   feed_unavailable: "منبع داده (OddsPapi) در دسترس نیست؛ اتصال اینترنت سرور را بررسی کنید و دوباره تلاش کنید.",
 };
 

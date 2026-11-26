@@ -24,6 +24,7 @@ const TYPES: Record<string, { label: string; icon: string }> = {
   bet_stake: { label: "ثبت شرط", icon: "🎟" },
   bet_win: { label: "برد شرط", icon: "🏆" },
   bet_refund: { label: "برگشت مبلغ شرط", icon: "↩" },
+  bet_cashout: { label: "کش‌اوت", icon: "💰" },
   adjust: { label: "اصلاح موجودی", icon: "⚙" },
 };
 const QUICK = [200_000, 500_000, 1_000_000, 5_000_000];

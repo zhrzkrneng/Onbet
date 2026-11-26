@@ -15,12 +15,12 @@ interface B {
   stake: number;
   totalOdds: number;
   potentialWin: number;
-  status: "open" | "won" | "lost" | "void";
+  status: "open" | "won" | "lost" | "void" | "cashed_out";
   payout: number | null;
   placedAt: string;
   selections: { id: number; odds: number; result: string; eventName: string; marketName: string; pick: string }[];
 }
-const ST: Record<B["status"], [string, string]> = { open: ["باز", "wt"], won: ["برنده", "ok"], lost: ["بازنده", "no"], void: ["باطل", "mu"] };
+const ST: Record<B["status"], [string, string]> = { open: ["باز", "wt"], won: ["برنده", "ok"], lost: ["بازنده", "no"], void: ["باطل", "mu"], cashed_out: ["کش‌اوت", "wt"] };
 const RS: Record<string, string> = { pending: "●", win: "✓", half_win: "½✓", lose: "✕", half_lose: "½✕", push: "↩", void: "↩" };
 
 function Bets() {
@@ -46,7 +46,7 @@ function Bets() {
       <PageHead title={userId ? `شرط‌های کاربر #${userId}` : "شرط‌ها"}>{userId && <Link className="btn btn-o" href="/bets">همه‌ی شرط‌ها</Link>}</PageHead>
       <div className="filters">
         <div className="seg">
-          {[["", "همه"], ["open", "باز"], ["won", "برنده"], ["lost", "بازنده"], ["void", "باطل"]].map(([v, l]) => (
+          {[["", "همه"], ["open", "باز"], ["won", "برنده"], ["lost", "بازنده"], ["void", "باطل"], ["cashed_out", "کش‌اوت"]].map(([v, l]) => (
             <button key={v} className={status === v ? "on" : ""} onClick={() => { setStatus(v!); setPage(1); }}>{l}</button>
           ))}
         </div>

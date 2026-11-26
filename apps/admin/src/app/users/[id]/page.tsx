@@ -19,8 +19,8 @@ interface Detail {
   ledger: { id: string; type: string; amount: number; balanceAfter: number; createdAt: string }[];
   payments: { id: string; kind: string; amount: number; status: string; createdAt: string }[];
 }
-const LT: Record<string, string> = { deposit: "واریز", withdraw_hold: "درخواست برداشت", withdraw_release: "برگشت برداشت", bet_stake: "ثبت شرط", bet_win: "برد", bet_refund: "برگشت شرط", adjust: "اصلاح ادمین" };
-const BS: Record<string, string> = { open: "باز", won: "برنده", lost: "بازنده", void: "باطل" };
+const LT: Record<string, string> = { deposit: "واریز", withdraw_hold: "درخواست برداشت", withdraw_release: "برگشت برداشت", bet_stake: "ثبت شرط", bet_win: "برد", bet_refund: "برگشت شرط", bet_cashout: "کش‌اوت", adjust: "اصلاح ادمین" };
+const BS: Record<string, string> = { open: "باز", won: "برنده", lost: "بازنده", void: "باطل", cashed_out: "کش‌اوت" };
 
 export default function UserDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

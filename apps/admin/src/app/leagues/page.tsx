@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { call, faNum, msg } from "@/lib/api";
 import { Empty, Notice, PageHead, Pager, Toggle } from "@/components/ui";
+import { CashoutSettings } from "@/components/CashoutSettings";
 
 interface League { id: number; name: string; country: string | null; sport: string; enabled: boolean; marginPercent: number | null; events: number }
 interface Sport { id: number; slug: string; name: string; enabled: boolean; events: number }
@@ -61,6 +62,7 @@ export default function LeaguesPage() {
     <>
       <PageHead title="لیگ‌ها، ورزش‌ها و حاشیه‌ی سود" />
       {note && <Notice kind={note.ok ? "ok" : "err"}>{note.text}</Notice>}
+      <CashoutSettings />
       <div className="card panel" style={{ marginBottom: 16 }}>
         <h3>ورزش‌ها</h3>
         <div className="row-gap">

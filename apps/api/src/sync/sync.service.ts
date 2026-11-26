@@ -2,6 +2,9 @@ import { Prisma, type EventStatus } from "@prisma/client";
 import { applyMargin, OddsPapiProvider, type OddsProvider, type SportEvent } from "@onbet/feed";
 import type { Db } from "../db.js";
 
+const LIVE_RESTRICTED_KEY = "feed.liveRestricted";
+const isRestricted = (e: unknown) => (e as { status?: number; code?: string } | null)?.code === "RESTRICTED_ACCESS" || (e as { status?: number } | null)?.status === 403;
+
 export interface SyncOptions {
   /** Global Onbet margin (percent); a league's marginPercent overrides it. */
   marginPercent: number;
@@ -81,7 +84,18 @@ export class SyncService {
       for (const id of eventIds) {
         const event = await this.db.event.findUnique({ where: { id }, include: { league: true } });
         if (!event) continue;
-        const markets = await this.feed.getMarkets(event.externalId);
+        let markets: Awaited<ReturnType<OddsProvider["getMarkets"]>>;
+        try {
+          markets = await this.feed.getMarkets(event.externalId);
+        } catch (e) {
+          // Plans without in-play access answer 403 RESTRICTED_ACCESS for live events: remember it
+          // (so later cycles stop spending requests on live events) and continue with the rest.
+          if (isRestricted(e) && event.status === "live") {
+            await this.setLiveRestricted(true);
+            continue;
+          }
+          throw e;
+        }
         const margin = event.league.marginPercent != null ? Number(event.league.marginPercent) : this.opts.marginPercent;
         const now = new Date();
         await this.db.$transaction(async (tx) => {
@@ -177,11 +191,22 @@ export class SyncService {
     return count;
   }
 
-  /** Events worth spending odds requests on: live first, then the soonest upcoming. */
+  /** True once the feed refused in-play odds (free plans); cleared by setLiveRestricted(false). */
+  async liveRestricted(): Promise<boolean> {
+    const row = await this.db.setting.findUnique({ where: { key: LIVE_RESTRICTED_KEY } });
+    return (row?.value as { restricted?: boolean } | null)?.restricted === true;
+  }
+
+  async setLiveRestricted(restricted: boolean) {
+    const value = { restricted, at: new Date().toISOString() };
+    await this.db.setting.upsert({ where: { key: LIVE_RESTRICTED_KEY }, create: { key: LIVE_RESTRICTED_KEY, value }, update: { value } });
+  }
+
+  /** Events worth spending odds requests on: live first (unless the plan has no live access), then the soonest upcoming. */
   async pickOddsTargets(max: number): Promise<number[]> {
     if (max <= 0) return [];
     const visible = { hidden: false, hasOdds: true, league: { enabled: true }, sport: { enabled: true } } satisfies Prisma.EventWhereInput;
-    const live = await this.db.event.findMany({ where: { ...visible, status: "live" }, orderBy: [{ oddsSyncedAt: { sort: "asc", nulls: "first" } }], take: max, select: { id: true } });
+    const live = (await this.liveRestricted()) ? [] : await this.db.event.findMany({ where: { ...visible, status: "live" }, orderBy: [{ oddsSyncedAt: { sort: "asc", nulls: "first" } }], take: max, select: { id: true } });
     const rest = max - live.length;
     const upcoming = rest > 0
       ? await this.db.event.findMany({ where: { ...visible, status: "upcoming", startAt: { gte: new Date() } }, orderBy: { startAt: "asc" }, take: rest, select: { id: true } })

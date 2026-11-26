@@ -306,9 +306,9 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
   );
 
   // ------------------------------------------------------------ bets
-  app.get<{ Querystring: { status?: "open" | "won" | "lost" | "void"; userId?: string; page?: string; pageSize?: string } }>(
+  app.get<{ Querystring: { status?: "open" | "won" | "lost" | "void" | "cashed_out"; userId?: string; page?: string; pageSize?: string } }>(
     `${P}/bets`,
-    { onRequest: aa.guard("bets.read"), schema: { querystring: { type: "object", properties: { status: { type: "string", enum: ["open", "won", "lost", "void"] }, userId: { type: "string", pattern: "^[0-9]+$" }, ...pageQs } } } },
+    { onRequest: aa.guard("bets.read"), schema: { querystring: { type: "object", properties: { status: { type: "string", enum: ["open", "won", "lost", "void", "cashed_out"] }, userId: { type: "string", pattern: "^[0-9]+$" }, ...pageQs } } } },
     async (req) => {
       const { take, skip, page: pg, pageSize } = page(req.query);
       const where: Prisma.BetWhereInput = { ...(req.query.status ? { status: req.query.status } : {}), ...(req.query.userId ? { userId: Number(req.query.userId) } : {}) };

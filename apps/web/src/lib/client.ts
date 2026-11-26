@@ -81,6 +81,9 @@ const MESSAGES: Record<string, string> = {
   unsupported_image: "فقط تصویر JPG، PNG یا WebP قابل قبول است.",
   file_too_large: "حجم تصویر بیش از ۵ مگابایت است.",
   invalid_limit: "سقف باید حداقل ۱۰,۰۰۰ تومان باشد.",
+  cashout_changed: "مبلغ کش‌اوت تغییر کرد؛ مبلغ جدید را بررسی کنید.",
+  cashout_unavailable: "کش‌اوت این شرط در حال حاضر ممکن نیست.",
+  bet_not_found: "شرط پیدا نشد.",
   self_excluded: "حساب شما در دوره‌ی خودمحرومیت است؛ واریز و شرط تا پایان دوره بسته است.",
 };
 

@@ -26,6 +26,8 @@ import { accountRoutes } from "./routes/account.js";
 import { adminKycRoutes } from "./admin/kyc-routes.js";
 import { DEFAULT_KYC_DIR, KycService } from "./kyc/service.js";
 import { ResponsibleGamblingService } from "./rg/service.js";
+import { CashoutService } from "./cashout/service.js";
+import { adminCashoutRoutes } from "./admin/cashout-routes.js";
 
 export const DEFAULT_UPLOAD_DIR = fileURLToPath(new URL("../uploads/", import.meta.url));
 
@@ -80,7 +82,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(publicRoutes, { db: opts.db, staleLiveSeconds: cfg.staleLiveSeconds, now: opts.now });
   await app.register(authRoutes, { db: opts.db, auth, secureCookies: cfg.production });
   await app.register(walletRoutes, { auth, wallet });
-  await app.register(betRoutes, { auth, bets });
+  const cashout = new CashoutService(opts.db, cfg.staleLiveSeconds, now);
+  await app.register(betRoutes, { auth, bets, cashout });
   await app.register(accountRoutes, { db: opts.db, auth, kyc, rg, now });
 
   const support = opts.support ?? new SupportService(opts.db, opts.supportNotifier ?? null, now);
@@ -100,5 +103,6 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     now,
   });
   await app.register(adminKycRoutes, { db: opts.db, adminAuth, kyc, rg, now });
+  await app.register(adminCashoutRoutes, { db: opts.db, adminAuth, cashout });
   return app;
 }

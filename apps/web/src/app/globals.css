@@ -371,3 +371,15 @@ input { font: inherit; color: var(--text); }
   .lim-form { grid-template-columns: 1fr 1fr; }
   .lim-form input { grid-column: 1 / -1; }
 }
+
+/* ---------- phase 7: cash-out ---------- */
+.co { margin-top: 10px; width: 100%; padding: 11px; border-radius: 12px; background: var(--accent); color: #2a1a00; font-weight: 800; display: flex; justify-content: center; gap: 8px; align-items: center; }
+.co .tr { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #0002; }
+.co.up .tr { color: #065f46; }
+.co.dn .tr { color: #9f1239; }
+.co.confirm { background: var(--primary); color: var(--primary-ink); animation: copulse 1s infinite; }
+@keyframes copulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 25%, transparent); } }
+.co.off { background: var(--surface-2); color: var(--muted); font-weight: 500; }
+.co:disabled { cursor: default; }
+.chg { font-size: 12px; color: var(--accent); margin-top: 6px; text-align: center; }
+.st.co-st { background: #ffb54722; color: var(--accent); }

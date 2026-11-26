@@ -89,3 +89,29 @@ test("failed sync is recorded with its error", async () => {
   assert.equal(run.ok, false);
   assert.match(run.error ?? "", /unknown sport/);
 });
+
+test("plans without in-play access: a 403 on a live event is skipped, remembered, and live events are no longer picked", async () => {
+  const feed = new StubProvider();
+  feed.events = [event("L1", "live", new Date()), event("U1", "upcoming", new Date(Date.now() + 3_600_000))];
+  feed.markets.set("U1", [oneXTwo(2, 3, 4)]);
+  const orig = feed.getMarkets.bind(feed);
+  feed.getMarkets = async (id: string) => {
+    if (id === "L1") throw Object.assign(new Error("No bookmakers with live access found."), { status: 403, code: "RESTRICTED_ACCESS" });
+    return orig(id);
+  };
+  const sync = new SyncService(db, feed, { marginPercent: 0 });
+  await sync.syncEvents("soccer");
+  const id = async (x: string) => (await db.event.findFirstOrThrow({ where: { externalId: x } })).id;
+  assert.equal((await sync.pickOddsTargets(5))[0], await id("L1"), "live first while access is unknown");
+  const r = await sync.syncOdds([await id("L1"), await id("U1")]);
+  assert.equal(r.items, 3, "upcoming event still priced");
+  assert.equal(await sync.liveRestricted(), true);
+  assert.ok(!(await sync.pickOddsTargets(5)).includes(await id("L1")));
+  await sync.setLiveRestricted(false);
+  // other feed errors still fail the run
+  feed.getMarkets = async () => {
+    throw Object.assign(new Error("boom"), { status: 500, code: "INTERNAL_ERROR" });
+  };
+  const u1 = await id("U1");
+  await assert.rejects(() => sync.syncOdds([u1]), /boom/);
+});
