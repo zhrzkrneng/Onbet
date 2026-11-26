@@ -24,7 +24,7 @@ if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
     bot.attach(support);
     support.setNotifier(bot);
     if (process.env.TELEGRAM_POLLING !== "false") stopTelegram = bot.start();
-    app.log.info(`telegram support bot on (operators group ${process.env.TELEGRAM_SUPPORT_CHAT_ID ? "set" : "NOT set — escalations only in the admin inbox"})`);
+    app.log.info(`telegram support bot on (operators group ${process.env.TELEGRAM_SUPPORT_CHAT_ID ? "set" : "NOT set - escalations only in the admin inbox"})`);
   } catch (e) {
     app.log.error(`telegram support bot disabled: ${(e as Error).message}`);
   }
