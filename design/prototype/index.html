@@ -428,6 +428,25 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
 @keyframes pulse2{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--primary) 25%,transparent)}}
 .co.off{background:var(--surface-2);color:var(--muted);font-weight:500}
 .chg{font-size:12px;color:var(--accent);margin-top:8px;text-align:center}
+
+/* phase 8a: PWA + notifications */
+.pw{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+.phone{width:300px;border:10px solid #000;border-radius:36px;overflow:hidden;background:var(--bg);margin:0 auto;position:relative;min-height:560px}
+.phone .top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
+.bell{position:relative;font-size:18px}
+.bell b{position:absolute;top:-6px;left:-8px;background:var(--live);color:#fff;border-radius:99px;font-size:10px;padding:0 5px;font-family:Inter}
+.ndrop{margin:8px;padding:6px}
+.ni{display:flex;gap:10px;padding:10px;border-radius:10px;font-size:12px}
+.ni.unread{background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.ni .ic{font-size:18px}
+.ni small{display:block;color:var(--muted)}
+.inst{position:absolute;left:8px;right:8px;bottom:12px;padding:12px;display:flex;gap:10px;align-items:center;font-size:12px}
+.offl{text-align:center;padding:60px 20px}
+.offl div{font-size:48px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.tg{width:38px;height:22px;border-radius:99px;background:var(--primary);position:relative}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.off{background:var(--border)}.tg.off::after{left:auto;right:3px}
 </style>
 </head>
 <body>
@@ -448,7 +467,8 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
   <button data-v="app">اپلیکیشن موبایل</button>
   <button data-v="account">حساب: KYC و بازی مسئولانه</button>
   <button data-v="kyc">ادمین: صف احراز هویت</button>
-  <button data-v="cashout">🆕 کش‌اوت</button>
+  <button data-v="cashout">کش‌اوت</button>
+  <button data-v="pwa">🆕 PWA و اعلان‌ها</button>
   <button id="theme">☀ تم روشن</button>
 </nav>
 
@@ -720,6 +740,41 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span>کش‌اوت در سایت</span><span class="st ok">روشن</span></div>
       <div class="fld">حاشیه‌ی کش‌اوت (٪)<input class="num" value="5"></div>
       <p style="font-size:11px;color:var(--muted)">مبلغ = مبلغ شرط × ضریب ثبت‌شده ÷ ضریب فعلی انتخاب‌های باز × (۱ − حاشیه)</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ PHASE 8a: PWA + NOTIFICATIONS ============ -->
+<section class="view" id="v-pwa">
+  <div class="wrap">
+    <h2 style="margin-bottom:16px">📲 PWA و اعلان‌ها</h2>
+    <div class="pw">
+      <div><div class="phone">
+        <div class="top"><div class="logo" style="font-size:18px">On<span>bet</span></div><div class="bell">🔔<b>2</b></div></div>
+        <div class="card ndrop">
+          <div style="display:flex;justify-content:space-between;padding:6px 8px;font-size:12px"><b>اعلان‌ها</b><a href="#" style="color:var(--primary)">همه خوانده شد</a></div>
+          <div class="ni unread"><span class="ic">🏆</span><div><b>شرط شما برد!</b><small>۴۸۰,۰۰۰ تومان به کیف پول اضافه شد · ۲ دقیقه پیش</small></div></div>
+          <div class="ni unread"><span class="ic">✅</span><div><b>برداشت تأیید شد</b><small>۲,۰۰۰,۰۰۰ تومان به شبا واریز شد · ۱ ساعت پیش</small></div></div>
+          <div class="ni"><span class="ic">🆔</span><div><b>احراز هویت تأیید شد</b><small>اکنون می‌توانید برداشت کنید · دیروز</small></div></div>
+          <div class="ni"><span class="ic">❌</span><div><b>شرط ترکیبی #1042 باخت</b><small>دیروز</small></div></div>
+        </div>
+        <div class="card inst"><span style="font-size:22px">📲</span><div style="flex:1"><b>Onbet را نصب کنید</b><br><span style="color:var(--muted)">باز شدن سریع‌تر و اعلان نتیجه</span></div><button class="btn btn-p" style="padding:6px 10px">نصب</button><button style="color:var(--muted)">بعداً</button></div>
+      </div><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:8px">مرکز اعلان‌ها + نوار نصب</p></div>
+      <div><div class="phone">
+        <div class="top"><div class="logo" style="font-size:18px">On<span>bet</span></div><div class="bell">🔔</div></div>
+        <div class="card" style="margin:10px;padding:14px">
+          <b>🔔 اعلان‌ها</b>
+          <div class="sw"><span>اعلان روی این دستگاه</span><span class="tg"></span></div>
+          <div class="sw"><span>🏆 نتیجه‌ی شرط‌ها</span><span class="tg"></span></div>
+          <div class="sw"><span>💰 پرداخت‌ها</span><span class="tg"></span></div>
+          <div class="sw" style="border:0"><span>🆔 حساب و احراز هویت</span><span class="tg off"></span></div>
+        </div>
+        <div class="card" style="margin:10px;padding:12px;font-size:12px">🍎 در iPhone: در Safari دکمه‌ی اشتراک ⬆ را بزنید و «Add to Home Screen» را انتخاب کنید.</div>
+      </div><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:8px">تنظیم اعلان‌ها در «حساب من»</p></div>
+      <div><div class="phone">
+        <div class="offl"><div>📡</div><h3 style="margin:10px 0 6px">اتصال برقرار نیست</h3><p style="color:var(--muted);font-size:13px;margin-bottom:16px">اینترنت را بررسی کنید. ضرایب و موجودی فقط با اتصال نمایش داده می‌شوند.</p><button class="btn btn-p">تلاش دوباره</button></div>
+      </div><p style="text-align:center;color:var(--muted);font-size:12px;margin-top:8px">صفحه‌ی آفلاین</p></div>
     </div>
   </div>
 </section>
