@@ -4,6 +4,9 @@ import { HttpError } from "../http.js";
 import { maskPhone } from "../auth/phone.js";
 import { HANDOFF_TEXT, respond } from "./responder.js";
 
+/** Name customers see on every agent reply (site and Telegram); the real agent name stays internal. */
+export const SUPPORT_DISPLAY_NAME = "پشتیبانی Onbet";
+
 export const MAX_MESSAGE_LENGTH = 1000;
 export const MAX_MESSAGES_PER_MINUTE = 10;
 /** Do not repeat the hand-off notice more often than this while waiting. */
@@ -102,7 +105,7 @@ export class SupportService {
     if (!conv) throw new HttpError(404, "conversation_not_found");
     const msg = await this.db.supportMessage.create({ data: { conversationId, sender: "agent", text, agentName: agentName.slice(0, 60) } });
     await this.db.supportConversation.update({ where: { id: conversationId }, data: { status: "agent", lastMessageAt: this.now() } });
-    if (conv.channel === "telegram" && conv.telegramChatId != null) await this.notifier?.sendToUser(conv.telegramChatId, `🧑‍💼 ${agentName}: ${text}`);
+    if (conv.channel === "telegram" && conv.telegramChatId != null) await this.notifier?.sendToUser(conv.telegramChatId, `🧑‍💼 ${SUPPORT_DISPLAY_NAME}: ${text}`);
     return msg;
   }
 

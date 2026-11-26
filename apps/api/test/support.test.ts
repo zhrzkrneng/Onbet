@@ -126,7 +126,8 @@ test("site chat (guest): bot answers FAQs, escalates once, forwards to the opera
   const poll = (await app.inject({ url: `/v1/support/messages?after=${more.messages[0].id}`, cookies })).json();
   assert.equal(poll.status, "agent");
   assert.equal(poll.messages[0].sender, "agent");
-  assert.equal(poll.messages[0].agentName, "Sara");
+  assert.equal(poll.messages[0].agentName, "پشتیبانی Onbet", "customers see the brand, not the agent");
+  assert.equal((await db.supportMessage.findFirstOrThrow({ where: { sender: "agent", conversationId: conv.id } })).agentName, "Sara", "real name kept for admins");
   assert.match(tg.sent.at(-1)!.text, new RegExp(`گفتگوی #${conv.id}`), "operators get a delivery confirmation");
 
   // with an agent on it, the bot stays quiet
@@ -158,7 +159,8 @@ test("Telegram customers: /start welcome, auto-replies, hand-off, agent reply de
   await bot.handleUpdate(update({ text: "حساب شما باز شد.", chat: { id: Number(OPS), type: "supergroup" }, from: { id: 9, first_name: "Ali" }, reply_to_message: { message_id: opsPost.message_id } }));
   const toCustomer = tg.sent.find((m, i) => i > before && String(m.chat_id) === "777001" && m.text.includes("حساب شما باز شد"));
   assert.ok(toCustomer, "agent reply reaches the customer");
-  assert.match(toCustomer!.text, /Ali/);
+  assert.match(toCustomer!.text, /پشتیبانی Onbet/);
+  assert.doesNotMatch(toCustomer!.text, /Ali/, "agent's personal name stays internal");
 
   const conv = await db.supportConversation.findUniqueOrThrow({ where: { telegramChatId: 777001n } });
   await bot.handleUpdate(update({ text: `/close ${conv.id}`, chat: { id: Number(OPS), type: "supergroup" } }));
