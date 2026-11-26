@@ -381,6 +381,36 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
 
 @media (max-width:1100px){.hdr .search,.hdr .bal{display:none}.menu a{padding:8px 10px}body{overflow-x:hidden}.grid3{grid-template-columns:1fr}.side,.slip{position:static}.wtop,.k4,.two,.bnrs,.gws{grid-template-columns:1fr 1fr}.admin{grid-template-columns:1fr}.aside{display:none}}
 @media (max-width:640px){.hdr{flex-wrap:wrap;padding:12px 16px}.menu,.search{display:none}.grid3,.wrap,.amain{padding:16px}.wtop,.k4,.two,.bnrs,.gws{grid-template-columns:1fr}.row .o3{grid-template-columns:repeat(3,52px)}.tbl .lh .cols{grid-template-columns:repeat(3,52px)}.row .t{display:none}.phone{width:100%}}
+
+/* phase 6: account / KYC / responsible gambling */
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.acc .card{padding:20px}
+.acc h3{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:16px}
+.acc h3 .st{margin-right:auto}
+.steps{display:flex;gap:6px;margin:6px 0 16px}
+.steps div{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.steps div::before{content:attr(data-n);display:grid;place-items:center;width:28px;height:28px;margin:0 auto 4px;border-radius:50%;border:2px solid var(--border);font-family:Inter;font-weight:800}
+.steps .done{color:var(--up)}.steps .done::before{content:"\2713";background:var(--up);border-color:var(--up);color:#04261B}
+.steps .cur{color:var(--accent)}.steps .cur::before{border-color:var(--accent);color:var(--accent)}
+.fld{display:grid;gap:4px;margin-bottom:10px;font-size:12px;color:var(--muted)}
+.fld input,.fld select{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--text);font:inherit}
+.drop{border:2px dashed var(--border);border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:12px}
+.drop b{display:block;font-size:26px}
+.lim{margin-bottom:14px}
+.lim .row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.lim .bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.lim .bar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.lim .bar i.hi{background:var(--accent)}
+.lim small{color:var(--accent);font-size:11px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:7px 12px;border-radius:10px;border:1px solid var(--border);font-size:12px}
+.seg button.on{border-color:var(--primary);color:var(--primary)}
+.note{background:color-mix(in srgb,var(--live) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--live) 40%,var(--border));border-radius:12px;padding:12px;font-size:12px}
+.excl{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-bottom:1px solid var(--accent);padding:8px 24px;font-size:13px;text-align:center}
+.kq{display:grid;grid-template-columns:1fr 380px;gap:16px}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.docs div{aspect-ratio:4/3;border-radius:10px;background:linear-gradient(135deg,var(--surface-2),var(--border));display:grid;place-items:center;font-size:12px;color:var(--muted)}
+@media(max-width:900px){.acc,.kq{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -397,8 +427,10 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
   <button data-v="cms">ادمین: محتوا و تصاویر</button>
   <button data-v="events">ادمین: بازی‌ها و ضرایب</button>
   <button data-v="ds">سیستم طراحی</button>
-  <button data-v="logos">🆕 انتخاب لوگو</button>
-  <button data-v="app">🆕 اپلیکیشن موبایل</button>
+  <button data-v="logos">انتخاب لوگو</button>
+  <button data-v="app">اپلیکیشن موبایل</button>
+  <button data-v="account">🆕 حساب: KYC و بازی مسئولانه</button>
+  <button data-v="kyc">🆕 ادمین: صف احراز هویت</button>
   <button id="theme">☀ تم روشن</button>
 </nav>
 
@@ -563,6 +595,71 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
       <tr><td class="num">1405/09/01 09:30</td><td>واریز</td><td class="num">500,000</td><td>کارت به کارت</td><td><span class="st no">ناموفق</span></td></tr>
       </table>
     </div>
+  </div>
+</section>
+
+
+<!-- ============ PHASE 6: ACCOUNT (KYC + RESPONSIBLE GAMBLING) ============ -->
+<section class="view" id="v-account">
+  <header class="hdr" data-header></header>
+  <div class="excl">⏸ نمونه‌ی بنر خودمحرومیت: حساب شما تا <b class="num">1405/09/12 18:30</b> در خودمحرومیت است — واریز و شرط بسته است، برداشت آزاد است.</div>
+  <div class="wrap">
+    <h2 style="margin-bottom:16px">👤 حساب من</h2>
+    <div class="acc">
+      <div class="card">
+        <h3>🆔 احراز هویت <span class="st wt">در حال بررسی</span></h3>
+        <div class="steps"><div class="done" data-n="1">موبایل</div><div class="done" data-n="2">اطلاعات هویتی</div><div class="cur" data-n="3">مدارک</div></div>
+        <div class="fld">نام و نام خانوادگی<input value="علی رضایی" disabled></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fld">کد ملی<input class="num" value="0012345679" disabled dir="ltr"></div><div class="fld">تاریخ تولد<input class="num" value="1375/04/18" disabled dir="ltr"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div class="drop"><b>🆔</b>کارت ملی — ارسال شد</div><div class="drop"><b>🤳</b>سلفی با کارت — ارسال شد</div></div>
+        <div class="note">🔒 برداشت تا تأیید احراز هویت بسته است. بررسی معمولاً کمتر از ۲۴ ساعت طول می‌کشد.</div>
+      </div>
+      <div class="card">
+        <h3>🛡 سقف واریز و شرط</h3>
+        <div class="lim"><div class="row"><span>واریز روزانه</span><span class="num">1,500,000 / 2,000,000</span></div><div class="bar"><i class="hi" style="width:75%"></i></div></div>
+        <div class="lim"><div class="row"><span>واریز ماهانه</span><span class="num">6,000,000 / 20,000,000</span></div><div class="bar"><i style="width:30%"></i></div><small>افزایش به 30,000,000 از 1405/09/06 14:20 اعمال می‌شود · <a href="#" style="color:var(--muted)">لغو</a></small></div>
+        <div class="lim"><div class="row"><span>مبلغ شرط هفتگی</span><span class="num">900,000 / 5,000,000</span></div><div class="bar"><i style="width:18%"></i></div></div>
+        <div class="fld">تنظیم سقف جدید<div style="display:flex;gap:6px"><select><option>واریز روزانه</option><option>واریز هفتگی</option><option>شرط روزانه</option></select><input class="num" value="1,000,000" style="flex:1"><button class="btn btn-p">ذخیره</button></div></div>
+        <p style="font-size:11px;color:var(--muted)">کاهش سقف فوراً اعمال می‌شود؛ افزایش یا حذف سقف ۲۴ ساعت بعد.</p>
+      </div>
+      <div class="card">
+        <h3>⏸ خودمحرومیت</h3>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">برای مدتی از واریز و شرط فاصله بگیرید. این کار تا پایان دوره قابل لغو نیست.</p>
+        <div class="seg"><button>۲۴ ساعت</button><button class="on">۷ روز</button><button>۳۰ روز</button><button>۶ ماه</button></div>
+        <div class="fld" style="margin-top:12px">برای تأیید کلمه‌ی «تأیید» را بنویسید<input placeholder="تأیید"></div>
+        <button class="btn" style="background:var(--live);color:#fff;width:100%">شروع خودمحرومیت ۷ روزه</button>
+      </div>
+      <div class="card">
+        <h3>⏰ یادآور زمان</h3>
+        <div class="seg"><button>خاموش</button><button>۳۰ دقیقه</button><button class="on">۶۰ دقیقه</button><button>۱۲۰ دقیقه</button></div>
+        <div class="card" style="margin-top:14px;padding:16px;background:var(--surface-2)"><b>⏰ یادآوری</b><p style="font-size:13px;margin:6px 0 10px">مدت حضور شما در سایت <b class="num">60</b> دقیقه است.</p><div style="display:flex;gap:8px"><button class="btn btn-p">ادامه</button><button class="btn btn-o">مشاهده‌ی شرط‌ها</button></div></div>
+      </div>
+    </div>
+    <div class="card" style="padding:20px;margin-top:16px;max-width:520px"><h3 style="margin-bottom:8px">💸 برداشت (کیف پول) — کاربر تأییدنشده</h3><div class="note">برای برداشت ابتدا احراز هویت را کامل کنید.</div><button class="btn btn-p" style="margin-top:10px">احراز هویت ←</button></div>
+  </div>
+</section>
+
+<!-- ============ PHASE 6: ADMIN KYC QUEUE ============ -->
+<section class="view" id="v-kyc">
+  <div class="admin">
+    <aside class="aside" data-aside="kyc"></aside>
+    <main class="amain">
+      <div class="ahd"><h2>احراز هویت</h2><div class="seg"><button class="on">در حال بررسی (۱۲)</button><button>تأیید شده</button><button>رد شده</button></div></div>
+      <div class="kq">
+        <div class="card tbl"><table><tr><th>کاربر</th><th>نام</th><th>ارسال</th><th>وضعیت</th></tr>
+          <tr style="background:var(--surface-2)"><td class="num">0912•••2233</td><td>علی رضایی</td><td>۲ ساعت پیش</td><td><span class="st wt">در حال بررسی</span></td></tr>
+          <tr><td class="num">0935•••8810</td><td>مریم احمدی</td><td>۳ ساعت پیش</td><td><span class="st wt">در حال بررسی</span></td></tr>
+          <tr><td class="num">0901•••4471</td><td>رضا کریمی</td><td>۵ ساعت پیش</td><td><span class="st wt">در حال بررسی</span></td></tr>
+        </table></div>
+        <div class="card" style="padding:18px">
+          <b>علی رضایی</b> <span class="st ok" style="margin-right:6px">سن ۳۰ سال</span>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">کد ملی <span class="num">0012345679</span> · تولد <span class="num">1375/04/18</span></div>
+          <div class="docs"><div>🆔 کارت ملی</div><div>🤳 سلفی</div></div>
+          <div class="fld">دلیل رد<select><option>تصویر ناخوانا</option><option>عدم تطابق نام</option><option>مدرک نامعتبر</option><option>سلفی نامناسب</option></select></div>
+          <div style="display:flex;gap:8px"><button class="btn btn-p" style="flex:1">تأیید</button><button class="btn" style="flex:1;background:var(--live);color:#fff">رد</button></div>
+        </div>
+      </div>
+    </main>
   </div>
 </section>
 
@@ -821,7 +918,7 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
     <div><div class="ph"><div class="sb"><span>9:41</span><span>● ● ▮</span></div>
       <div class="pf"><div class="av">👤</div><b>علی رضایی</b><br><span class="lvl">⭐ سطح طلایی</span></div>
       <div class="card st2"><div><span>👆 ورود با اثر انگشت</span><span class="tgl"></span></div><div><span>⚽ اعلان گل تیم‌های محبوب</span><span class="tgl"></span></div><div><span>📈 اعلان تغییر ضریب</span><span class="tgl off"></span></div><div><span>🌙 تم تیره</span><span class="tgl"></span></div></div>
-      <div class="card st2"><div><span>🪪 تأیید هویت (KYC)</span><span class="st ok">تأیید شده</span></div><div><span>🛡 محدودیت واریز روزانه</span><span class="num" style="color:var(--muted)">10M ›</span></div><div><span>💬 پشتیبانی آنلاین</span><span style="color:var(--muted)">›</span></div></div>
+      <div class="card st2"><div><span>🆔 تأیید هویت (KYC)</span><span class="st ok">تأیید شده</span></div><div><span>🛡 محدودیت واریز روزانه</span><span class="num" style="color:var(--muted)">10M ›</span></div><div><span>💬 پشتیبانی آنلاین</span><span style="color:var(--muted)">›</span></div></div>
       <nav class="abn"><a href="#"><div>🏠</div>خانه</a><a href="#"><div>📡</div>زنده</a><span class="fab">🧾<small>2</small></span><a href="#"><div>🎟</div>شرط‌های من</a><a class="on" href="#"><div>👤</div>حساب</a></nav>
     </div><div class="scap">۱۰. حساب و تنظیمات<small>امنیت، اعلان‌ها، بازی مسئولانه، پشتیبانی</small></div></div>
   </div>
@@ -898,7 +995,7 @@ const hdr=`<div class="logo">On<span>bet</span></div><nav class="menu"><a class=
 document.querySelectorAll("[data-header]").forEach(e=>e.innerHTML=hdr);
 const chips=[["🔥","همه",""],["⚽","فوتبال","1248"],["🏀","بسکتبال","312"],["🎾","تنیس","208"],["🏐","والیبال","96"],["🏒","هاکی","84"],["🎮","ای‌اسپرت","142"],["🥊","رزمی","37"],["🏓","تنیس روی میز","65"]];
 document.querySelectorAll("[data-chips]").forEach(e=>e.innerHTML=chips.map((c,i)=>`<div class="chip ${i==1?"on":""}">${c[0]} ${c[1]} <small>${c[2]}</small></div>`).join(""));
-const asideItems=[["dash","📊","داشبورد"],["events","⚽","بازی‌ها و ضرایب"],["","🗂","ورزش‌ها و لیگ‌ها"],["cms","🖼","محتوا و تصاویر"],["","👥","کاربران"],["","🧾","شرط‌ها"],["","💰","مالی"],["","🎁","پروموشن‌ها"],["","📈","گزارش‌ها"],["","⚙","تنظیمات و نقش‌ها"]];
+const asideItems=[["dash","📊","داشبورد"],["events","⚽","بازی‌ها و ضرایب"],["","🗂","ورزش‌ها و لیگ‌ها"],["cms","🖼","محتوا و تصاویر"],["","👥","کاربران"],["kyc","🆔","احراز هویت"],["","🧾","شرط‌ها"],["","💰","مالی"],["","🎁","پروموشن‌ها"],["","📈","گزارش‌ها"],["","⚙","تنظیمات و نقش‌ها"]];
 document.querySelectorAll("[data-aside]").forEach(e=>{const cur=e.dataset.aside;e.innerHTML=`<div class="logo">On<span>bet</span><small>پنل مدیریت</small></div>`+asideItems.map(([k,i,n],x)=>(x==4?"<h5>کاربران و مالی</h5>":x==0?"<h5>عمومی</h5>":"")+`<a href="#" class="${k&&k==cur?"on":""}" ${k?`data-go="${k}"`:""}>${i} ${n}</a>`).join("")});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();document.querySelector(`.dnav [data-v="${g.dataset.go=="dash"?"admin":g.dataset.go}"]`).click()}});
 // ---- logo options ----
