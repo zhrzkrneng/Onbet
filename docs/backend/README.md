@@ -317,6 +317,23 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
 
 تست: `test/phase8.test.ts` (۴ تست) — جمعاً ۶۲ تست API.
 
+## ۶.۸.۶ فاز ۸ب: پشتیبانی API از اپ موبایل
+
+**اپ** (`apps/mobile`): Expo (React Native) + TypeScript + Expo Router؛ ذخیره‌ی توکن با `expo-secure-store`، اثر انگشت با `expo-local-authentication`، اعلان با `expo-notifications`، عکس مدارک با `expo-image-picker`. آدرس API از `EXPO_PUBLIC_API_URL`.
+
+**ورود با توکن (Bearer)**
+- `POST /v1/auth/verify` با `client: "app"` توکن نشست را در بدنه برمی‌گرداند (`token`, `expiresAt`) و کوکی نمی‌گذارد. همان جدول `Session` و همان اعتبار.
+- همه‌ی مسیرهای مشتری علاوه بر کوکی، هدر `Authorization: Bearer <token>` را هم می‌پذیرند (اگر هر دو باشند، کوکی).
+- `POST /v1/auth/logout` با Bearer همان نشست را باطل می‌کند.
+
+**اعلان روی گوشی (Expo Push)**
+- `POST /v1/push/subscribe-app { token, platform: android|ios, appVersion }` ← `Device` با `endpoint = expo:<token>` (فقط قالب `ExponentPushToken[...]`). حذف با همان `POST /v1/push/unsubscribe`.
+- `ExpoPushSender` در کنار `WebPushSender`: دستگاه‌های `expo:` به `https://exp.host/--/api/v2/push/send` فرستاده می‌شوند (`EXPO_ACCESS_TOKEN` اختیاری). پاسخ `DeviceNotRegistered` ← حذف دستگاه. خطای ارسال هرگز عملیات اصلی را شکست نمی‌دهد.
+
+**نسخه**: `GET /v1/app/version` بدون تغییر (`APP_MIN_VERSION`, `APP_LATEST_VERSION`, `APP_APK_URL`).
+
+**محدودیت آزمایش**: Expo Go روی اندروید (از SDK 53) اعلان Push ندارد؛ بقیه‌ی اپ با Expo Go روی گوشی (همان Wi-Fi) قابل آزمایش است. Push به build توسعه یا APK (EAS Build) نیاز دارد. سرویس Push اکسپو از ایران ممکن است در دسترس نباشد؛ روی سرور خارج (فاز ۱۱) کار می‌کند.
+
 ## ۶.۹ نقشه‌ی راه باقی‌مانده (طبق آرشیو طراحی)
 | فاز | محتوا | وابستگی به شما |
 |---|---|---|
