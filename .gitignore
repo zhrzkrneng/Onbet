@@ -9,5 +9,6 @@ dist/
 next-env.d.ts.bak
 *.tsbuildinfo
 apps/api/uploads/
+apps/api/private/
 .secrets/
 admin-owner.txt

@@ -1,6 +1,7 @@
 import type { LedgerType, Prisma } from "@prisma/client";
 import type { Db } from "../db.js";
 import { HttpError } from "../http.js";
+import type { ResponsibleGamblingService } from "../rg/service.js";
 
 type Tx = Prisma.TransactionClient;
 
@@ -38,12 +39,15 @@ export interface WalletOptions {
   sandbox: boolean;
   minDeposit: number;
   minWithdrawal: number;
+  /** Withdrawals need a verified KYC profile (default true). */
+  requireKyc?: boolean;
 }
 
 export class WalletService {
   constructor(
     private readonly db: Db,
     private readonly opts: WalletOptions,
+    private readonly rg?: ResponsibleGamblingService,
   ) {}
 
   async summary(userId: number, limit = 30) {
@@ -64,7 +68,12 @@ export class WalletService {
   async createDeposit(userId: number, amount: number) {
     if (!this.opts.sandbox) throw new HttpError(503, "payment_gateway_unavailable");
     if (!Number.isSafeInteger(amount) || amount < this.opts.minDeposit) throw new HttpError(400, "invalid_amount", { min: this.opts.minDeposit });
-    return this.db.payment.create({ data: { userId, kind: "deposit", amount: BigInt(amount), gateway: "sandbox" } });
+    return this.db.$transaction(async (tx) => {
+      // Serialize with other money movements of this user so limits cannot be raced.
+      await lockWallet(tx, userId);
+      await this.rg?.assertAllowed(tx, userId, "deposit", BigInt(amount));
+      return tx.payment.create({ data: { userId, kind: "deposit", amount: BigInt(amount), gateway: "sandbox" } });
+    });
   }
 
   /** Sandbox gateway callback. Idempotent: a payment is credited at most once. */
@@ -89,6 +98,10 @@ export class WalletService {
     const iban = normalizeIban(ibanInput);
     if (!iban) throw new HttpError(400, "invalid_iban");
     if (!Number.isSafeInteger(amount) || amount < this.opts.minWithdrawal) throw new HttpError(400, "invalid_amount", { min: this.opts.minWithdrawal });
+    if (this.opts.requireKyc !== false) {
+      const kyc = await this.db.kycProfile.findUnique({ where: { userId }, select: { status: true } });
+      if (kyc?.status !== "verified") throw new HttpError(403, "kyc_required", { status: kyc?.status ?? "none" });
+    }
     return this.db.$transaction(async (tx) => {
       const w = await lockWallet(tx, userId);
       if (w.balance < BigInt(amount)) throw new HttpError(402, "insufficient_balance", { balance: Number(w.balance) });

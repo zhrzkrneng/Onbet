@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { AdminError, call, faNum, money, msg, when } from "@/lib/api";
 import { Notice, PageHead, Prompt } from "@/components/ui";
+import { ResponsibleCard } from "@/components/Responsible";
 import { useAdmin } from "@/components/Shell";
 
 interface Detail {
@@ -63,6 +64,8 @@ export default function UserDetail({ params }: { params: Promise<{ id: string }>
         <div className="card kpi"><small>عضویت</small><div className="v num" style={{ fontSize: 16 }}>{when(u.createdAt)}</div><div className="d">تأیید ۱۸+: {when(u.adultConfirmedAt)}</div></div>
         <div className="card kpi"><small>آخرین ورود</small><div className="v num" style={{ fontSize: 16 }}>{when(u.lastLoginAt)}</div></div>
       </div>
+
+      <ResponsibleCard userId={u.id} canKyc={!!me?.permissions.includes("kyc")} />
 
       <div className="two">
         <div className="card tbl">

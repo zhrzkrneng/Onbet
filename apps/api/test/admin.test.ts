@@ -164,6 +164,7 @@ test("users: search, block revokes sessions, balance adjustment cannot go negati
 test("finance: approve and reject withdrawals; reject releases the hold; no double processing", async () => {
   const cust = await customer("09120000044");
   await as("fin", { method: "POST", url: `/admin/v1/users/${cust.id}/adjust`, payload: { amount: 1_000_000, reason: "test funds" } });
+  await db.kycProfile.create({ data: { userId: cust.id, firstName: "تست", lastName: "مالی", nationalId: "0499370899", birthDate: new Date("1990-01-01"), status: "verified" } });
   const req = (amount: number) => app.inject({ method: "POST", url: "/v1/wallet/withdrawals", payload: { amount, iban: "IR820540102680020817909002" }, cookies: { onbet_session: cust.cookie } });
   const w1 = (await req(300_000)).json();
   const w2 = (await req(200_000)).json();

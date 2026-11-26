@@ -142,6 +142,8 @@ test("suspended or started markets cannot be bet on", async () => {
 });
 
 test("withdrawal: IBAN check, balance hold", async () => {
+  const me = await db.user.findUniqueOrThrow({ where: { phone: "+989121112233" } });
+  await db.kycProfile.create({ data: { userId: me.id, firstName: "تست", lastName: "کاربر", nationalId: "0012345679", birthDate: new Date("1990-01-01"), status: "verified" } });
   assert.equal((await api("POST", "/v1/wallet/withdrawals", { amount: 200_000, iban: "IR000000000000000000000000" })).json().error, "invalid_iban");
   assert.equal((await api("POST", "/v1/wallet/withdrawals", { amount: 9_000_000, iban: "IR820540102680020817909002" })).json().error, "insufficient_balance");
   const w = await api("POST", "/v1/wallet/withdrawals", { amount: 200_000, iban: "IR820540102680020817909002" });

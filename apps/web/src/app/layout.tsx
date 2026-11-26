@@ -5,6 +5,7 @@ import { BetslipProvider } from "@/components/BetslipProvider";
 import { SessionProvider } from "@/components/SessionProvider";
 import { SupportWidget } from "@/components/SupportChat";
 import { AuthModal, BottomNav, Header, Toast } from "@/components/Chrome";
+import { ExclusionBanner, RealityCheck } from "@/components/Responsible";
 
 export const metadata: Metadata = {
   title: { default: "Onbet — پیش‌بینی ورزشی", template: "%s | Onbet" },
@@ -30,18 +31,20 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SessionProvider>
         <BetslipProvider>
           <Header />
+          <ExclusionBanner />
           {children}
           <footer className="foot">
             <span>
               <span className="age">18+</span>
               بازی مسئولانه: فقط با مبلغی پیش‌بینی کنید که از دست دادنش برایتان مشکلی ایجاد نکند.
             </span>
-            <span><a href="/support" style={{ color: "var(--primary)", marginLeft: 16 }}>پشتیبانی و سؤالات متداول</a> <span className="num">© {new Date().getFullYear()} Onbet</span></span>
+            <span><a href="/account#rg" style={{ color: "var(--primary)", marginLeft: 16 }}>ابزارهای بازی مسئولانه</a><a href="/support" style={{ color: "var(--primary)", marginLeft: 16 }}>پشتیبانی و سؤالات متداول</a> <span className="num">© {new Date().getFullYear()} Onbet</span></span>
           </footer>
           <BottomNav />
           <AuthModal />
           <SupportWidget />
           <Toast />
+          <RealityCheck />
         </BetslipProvider>
         </SessionProvider>
       </body>

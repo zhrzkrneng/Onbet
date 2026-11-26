@@ -24,6 +24,7 @@ const NAV: { href: string; icon: string; label: string; perm?: string; group?: s
   { href: "/promotions", icon: "🎁", label: "پروموشن‌ها", perm: "content" },
   { href: "/support", icon: "💬", label: "پشتیبانی", perm: "support" },
   { href: "/users", icon: "👥", label: "کاربران", perm: "users.read", group: "کاربران و مالی" },
+  { href: "/kyc", icon: "🆔", label: "احراز هویت", perm: "kyc" },
   { href: "/bets", icon: "🧾", label: "شرط‌ها", perm: "bets.read" },
   { href: "/finance", icon: "💰", label: "مالی و برداشت", perm: "finance" },
   { href: "/activity", icon: "📈", label: "فعالیت و همگام‌سازی", perm: "audit", group: "سیستم" },

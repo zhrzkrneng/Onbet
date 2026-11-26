@@ -3,6 +3,7 @@ import type { Db } from "../db.js";
 import { HttpError } from "../http.js";
 import { isMarketSuspended } from "../rules.js";
 import { lockWallet, post } from "../wallet/service.js";
+import type { ResponsibleGamblingService } from "../rg/service.js";
 
 export const MAX_SELECTIONS = 20;
 
@@ -36,6 +37,7 @@ export class BetService {
   constructor(
     private readonly db: Db,
     private readonly opts: BetOptions,
+    private readonly rg?: ResponsibleGamblingService,
   ) {
     this.now = opts.now ?? (() => new Date());
   }
@@ -104,6 +106,7 @@ export class BetService {
         if (Math.floor(stake * s.totalOdds) > this.opts.maxPayout) throw new HttpError(400, "max_payout_exceeded", { maxPayout: this.opts.maxPayout });
       }
       const totalStake = BigInt(stake) * BigInt(slips.length);
+      await this.rg?.assertAllowed(tx, userId, "stake", totalStake);
       if (wallet.balance < totalStake) throw new HttpError(402, "insufficient_balance", { balance: Number(wallet.balance), required: Number(totalStake) });
 
       const created: BetWithSelections[] = [];

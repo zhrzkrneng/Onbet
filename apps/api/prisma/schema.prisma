@@ -138,18 +138,24 @@ enum UserStatus {
 }
 
 model User {
-  id               Int        @id @default(autoincrement())
+  id                  Int         @id @default(autoincrement())
   /// E.164, e.g. +989121234567
-  phone            String     @unique
-  status           UserStatus @default(active)
-  termsAcceptedAt  DateTime
-  adultConfirmedAt DateTime
-  createdAt        DateTime   @default(now())
-  lastLoginAt      DateTime?
-  wallet           Wallet?
-  sessions         Session[]
-  bets             Bet[]
-  payments         Payment[]
+  phone               String      @unique
+  status              UserStatus  @default(active)
+  termsAcceptedAt     DateTime
+  adultConfirmedAt    DateTime
+  createdAt           DateTime    @default(now())
+  lastLoginAt         DateTime?
+  /// Self-exclusion: no deposits or bets until this moment (withdrawals stay open).
+  excludedUntil       DateTime?
+  /// Reality-check reminder interval in minutes (null = off).
+  realityCheckMinutes Int?
+  kyc                 KycProfile?
+  limits              RgLimit[]
+  wallet              Wallet?
+  sessions            Session[]
+  bets                Bet[]
+  payments            Payment[]
 }
 
 model OtpCode {
@@ -503,4 +509,64 @@ model Promotion {
   endsAt      DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// ---------------------------------------------------------------- phase 6: KYC + responsible gambling
+
+/// none = identity details given, documents not submitted yet.
+enum KycStatus {
+  none
+  pending
+  verified
+  rejected
+}
+
+model KycProfile {
+  userId       Int       @id
+  user         User      @relation(fields: [userId], references: [id])
+  firstName    String
+  lastName     String
+  /// Iranian national code (10 digits, checksum-validated); one account per person.
+  nationalId   String    @unique
+  birthDate    DateTime  @db.Date
+  status       KycStatus @default(none)
+  /// Private file names inside KYC_DIR (never served publicly).
+  idCardFile   String?
+  selfieFile   String?
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  reviewedById Int?
+  rejectReason String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, submittedAt])
+}
+
+enum LimitKind {
+  deposit
+  stake
+}
+
+enum LimitPeriod {
+  day
+  week
+  month
+}
+
+/// A player's own limit. Decreases apply at once; increases/removals wait 24h (pendingAt).
+model RgLimit {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id])
+  kind          LimitKind
+  period        LimitPeriod
+  /// Effective limit in Toman (null = none).
+  amount        BigInt?
+  /// Requested change taking effect at pendingAt (pendingAmount null = remove the limit).
+  pendingAmount BigInt?
+  pendingAt     DateTime?
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([userId, kind, period])
 }

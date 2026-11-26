@@ -22,6 +22,10 @@ import { adminRoutes, MAX_UPLOAD_BYTES } from "./admin/routes.js";
 import { adminSupportRoutes } from "./admin/support-routes.js";
 import { SupportService, type SupportNotifier } from "./support/service.js";
 import { supportRoutes } from "./routes/support.js";
+import { accountRoutes } from "./routes/account.js";
+import { adminKycRoutes } from "./admin/kyc-routes.js";
+import { DEFAULT_KYC_DIR, KycService } from "./kyc/service.js";
+import { ResponsibleGamblingService } from "./rg/service.js";
 
 export const DEFAULT_UPLOAD_DIR = fileURLToPath(new URL("../uploads/", import.meta.url));
 
@@ -34,6 +38,8 @@ export interface AppOptions {
   /** Data feed for admin-triggered sync/settlement (defaults to the env provider). */
   feed?: OddsProvider;
   uploadDir?: string;
+  /** Private folder for identity documents (never under uploadDir). */
+  kycDir?: string;
   require2fa?: boolean;
   /** Support service (server.ts passes one wired to Telegram); created if omitted. */
   support?: SupportService;
@@ -66,13 +72,16 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   const now = opts.now ?? (() => new Date());
   const auth = new AuthService(opts.db, opts.sms ?? new ConsoleSmsSender((m) => app.log.info(m)), { ...cfg.auth, now });
-  const wallet = new WalletService(opts.db, cfg.payments);
-  const bets = new BetService(opts.db, { ...cfg.bets, staleLiveSeconds: cfg.staleLiveSeconds, now });
+  const rg = new ResponsibleGamblingService(opts.db, now);
+  const kyc = new KycService(opts.db, opts.kycDir ?? process.env.KYC_DIR ?? DEFAULT_KYC_DIR, now);
+  const wallet = new WalletService(opts.db, cfg.payments, rg);
+  const bets = new BetService(opts.db, { ...cfg.bets, staleLiveSeconds: cfg.staleLiveSeconds, now }, rg);
 
   await app.register(publicRoutes, { db: opts.db, staleLiveSeconds: cfg.staleLiveSeconds, now: opts.now });
   await app.register(authRoutes, { db: opts.db, auth, secureCookies: cfg.production });
   await app.register(walletRoutes, { auth, wallet });
   await app.register(betRoutes, { auth, bets });
+  await app.register(accountRoutes, { db: opts.db, auth, kyc, rg, now });
 
   const support = opts.support ?? new SupportService(opts.db, opts.supportNotifier ?? null, now);
   await app.register(supportRoutes, { auth, support, secureCookies: cfg.production });
@@ -90,5 +99,6 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     feed: () => (feed ??= createProviderFromEnv()),
     now,
   });
+  await app.register(adminKycRoutes, { db: opts.db, adminAuth, kyc, rg, now });
   return app;
 }

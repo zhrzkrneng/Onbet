@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { apiFetch, errorMessage } from "@/lib/client";
@@ -122,6 +123,13 @@ function WalletInner() {
 
       <div className="card panel" style={{ marginTop: 16 }}>
         <h3>⬆ برداشت</h3>
+        {session.me?.kycStatus !== "verified" ? (
+          <div className="lock-note kyc-gate" style={{ marginTop: 0 }}>
+            <span>🔒 {session.me?.kycStatus === "pending" ? "احراز هویت شما در حال بررسی است؛ پس از تأیید می‌توانید برداشت کنید." : "برای برداشت ابتدا احراز هویت را کامل کنید."}</span>
+            {session.me?.kycStatus !== "pending" && <Link className="btn btn-p" href="/account#kyc">احراز هویت ←</Link>}
+          </div>
+        ) : (
+        <>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
           <div className="fld">
             <label htmlFor="wd-amount">مبلغ (تومان)</label>
@@ -133,6 +141,8 @@ function WalletInner() {
           </div>
         </div>
         <button className="btn btn-o" disabled={busy !== null || !wAmount || iban.length < 24} onClick={withdraw}>{busy === "wd" ? "در حال ثبت…" : "ثبت درخواست برداشت"}</button>
+        </>
+        )}
       </div>
 
       <div className="card" style={{ marginTop: 16, overflow: "hidden" }}>

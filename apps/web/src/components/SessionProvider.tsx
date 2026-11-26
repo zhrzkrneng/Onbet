@@ -8,6 +8,10 @@ export interface Me {
   phone: string;
   balance: number;
   currency: string;
+  kycStatus: "none" | "pending" | "verified" | "rejected" | null;
+  /** Active self-exclusion end (ISO) or null. */
+  excludedUntil: string | null;
+  realityCheckMinutes: number | null;
 }
 
 interface SessionState {

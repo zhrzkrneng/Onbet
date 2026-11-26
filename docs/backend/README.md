@@ -244,11 +244,43 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
   - برای بازار ۱X2 (بازار `101`، نتایج `101` میزبان / `102` مساوی / `103` میهمان) در بازی تمام‌شده از **نتیجه‌ی نهایی** استفاده می‌کند (`oneXTwoFromScore`)؛ اگر نتیجه ذخیره نشده باشد یک‌بار از فید گرفته و ذخیره می‌شود. بازارهای دیگر منتظر تسویه‌ی رسمی می‌مانند.
 - اتصال دیتابیس: `DATABASE_URL` روی `127.0.0.1:5433` (نه `localhost`)، چون رله‌ی WSL داکر روی `::1` پاسخ نمی‌داد و Prisma اول IPv6 را امتحان می‌کند.
 
+## ۶.۸.۳ فاز ۶: احراز هویت (KYC) و بازی مسئولانه
+
+**مدل داده**
+- `KycProfile` (کلید: `userId`): نام، نام خانوادگی، `nationalId` یکتا (هر کد ملی فقط یک حساب)، `birthDate` (Date)، `status` = `none | pending | verified | rejected`، نام فایل‌های خصوصی `idCardFile`/`selfieFile`، زمان ارسال/بررسی، `reviewedById`، `rejectReason`.
+- `RgLimit` (یکتا: `userId+kind+period`): `kind` = `deposit | stake`، `period` = `day | week | month`، `amount` مؤثر، `pendingAmount` + `pendingAt` برای افزایش/حذف معوق.
+- `User.excludedUntil` (خودمحرومیت)، `User.realityCheckMinutes` (یادآور زمان).
+
+**قواعد**
+- اعتبارسنجی هویت (`kyc/identity.ts`): رقم کنترل کد ملی (mod 11)، تاریخ شمسی ← میلادی (الگوریتم jdf با بررسی رفت‌وبرگشت؛ مثلاً ۳۰ اسفند سال غیرکبیسه رد می‌شود)، ارقام فارسی پذیرفته می‌شود، حداقل سن ۱۸.
+- سطح‌ها: ۰ فقط موبایل · ۱ اطلاعات هویتی · ۲ مدارک ارسال‌شده. اطلاعات تا ارسال مدارک و پس از رد قابل ویرایش است؛ در `pending`/`verified` قفل (`409 kyc_locked`).
+- مدارک در `KYC_DIR` (پیش‌فرض `apps/api/private/kyc/`، در git نادیده) با نام تصادفی ذخیره می‌شوند؛ **هرگز** از `/media` سرو نمی‌شوند. امضای فایل (JPG/PNG/WebP) بررسی و حداکثر ۵MB. جایگزینی مدرک فایل قبلی را حذف می‌کند.
+- **برداشت** فقط با KYC تأییدشده (`403 kyc_required`؛ با `requireKyc: false` در WalletOptions قابل غیرفعال‌سازی برای تست).
+- **سقف‌ها**: روزانه از ۰۰:۰۰ تهران، هفتگی/ماهانه ۷/۳۰ روز اخیر. سقف واریز = واریزهای موفق + واریزهای در انتظارِ ۳۰ دقیقه‌ی اخیر؛ سقف شرط = مجموع مبلغ شرط‌های ثبت‌شده (شرط تکی چندتایی = n × مبلغ). کاهش یا ایجاد سقف فوری؛ افزایش یا حذف پس از ۲۴ ساعت (هنگام خواندن اعمال می‌شود). کنترل داخل تراکنشِ قفل کیف پول انجام می‌شود تا درخواست‌های هم‌زمان از سقف عبور نکنند. خطا: `403 limit_exceeded {kind, period, limit, remaining}`.
+- **خودمحرومیت** ۱، ۷، ۳۰ یا ۱۸۰ روز؛ فقط تمدید می‌شود، کوتاه نمی‌شود. واریز و شرط `403 self_excluded {until}`؛ ورود و برداشت آزاد.
+- یادآور زمان: `null | 30 | 60 | 120` دقیقه؛ نمایش در مرورگر (sessionStorage).
+
+**API مشتری** (نیازمند نشست)
+- `GET /v1/account` — `{ kyc, limits[], excludedUntil, realityCheckMinutes }`
+- `POST /v1/kyc/profile` · `POST /v1/kyc/documents/:kind` (multipart، `idCard|selfie`) · `POST /v1/kyc/submit`
+- `PUT /v1/limits {kind, period, amount|null}` ← `applied: now|delayed` · `DELETE /v1/limits/pending`
+- `POST /v1/self-exclusion {days}` · `PUT /v1/reality-check {minutes|null}`
+- `GET /v1/me` حالا `kycStatus`، `excludedUntil` و `realityCheckMinutes` هم برمی‌گرداند.
+
+**API ادمین** (مجوز جدید `kyc` برای superadmin، operator، finance)
+- `GET /admin/v1/kyc?status=` — صف (در انتظار: قدیمی‌ترین اول) + شمارش‌ها + دلایل آماده‌ی رد
+- `GET /admin/v1/kyc/:userId` — جزئیات کامل (کد ملی کامل)؛ هر مشاهده با `kyc.view` در لاگ ممیزی
+- `GET /admin/v1/kyc/:userId/files/:kind` — تصویر با `Cache-Control: no-store`
+- `POST /admin/v1/kyc/:userId/review {decision, reason?}` — فقط از `pending`؛ رد بدون دلیل ممنوع؛ `kyc.approve`/`kyc.reject` در لاگ
+- `GET /admin/v1/users/:userId/responsible` (مجوز `users.read`) — نمایش فقط‌خواندنی سقف‌ها و محرومیت؛ ادمین سقف یا محرومیت بازیکن را کم یا لغو نمی‌کند.
+
+تست: `test/phase6.test.ts` (۴ تست) + به‌روزرسانی تست‌های برداشت؛ جمعاً ۵۳ تست API.
+
 ## ۶.۹ نقشه‌ی راه باقی‌مانده (طبق آرشیو طراحی)
 | فاز | محتوا | وابستگی به شما |
 |---|---|---|
-| ۵ | صفحه‌ی نتایج، پروموشن‌ها، جستجوی تیم/لیگ، شرط‌های زنده با به‌روزرسانی خودکار | — |
-| ۶ | تأیید هویت (KYC) و محدودیت‌های بازی مسئولانه (سقف واریز، خودمحرومیت) | — |
+| ~~۵~~ ✓ | صفحه‌ی نتایج، پروموشن‌ها، جستجوی تیم/لیگ | انجام شد |
+| ~~۶~~ ✓ | تأیید هویت (KYC) و محدودیت‌های بازی مسئولانه (سقف واریز/شرط، خودمحرومیت، یادآور زمان) | انجام شد |
 | ۷ | کش‌اوت (تسویه‌ی زودهنگام) | — |
 | ۸ | اپ موبایل: PWA قابل نصب + اپ React Native، اعلان‌ها | — |
 | ۹ | زمان‌بند خودکار همگام‌سازی و تسویه | پلن پولی OddsPapi |

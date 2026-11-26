@@ -77,6 +77,16 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
 }
 
 async function meDto(db: Db, user: User) {
-  const wallet = await db.wallet.findUnique({ where: { userId: user.id } });
-  return { id: user.id, phone: maskPhone(user.phone), createdAt: user.createdAt.toISOString(), balance: n(wallet?.balance ?? 0n), currency: wallet?.currency ?? "IRT" };
+  const [wallet, kyc] = await Promise.all([db.wallet.findUnique({ where: { userId: user.id } }), db.kycProfile.findUnique({ where: { userId: user.id }, select: { status: true } })]);
+  const excluded = user.excludedUntil && user.excludedUntil > new Date() ? user.excludedUntil.toISOString() : null;
+  return {
+    id: user.id,
+    phone: maskPhone(user.phone),
+    createdAt: user.createdAt.toISOString(),
+    balance: n(wallet?.balance ?? 0n),
+    currency: wallet?.currency ?? "IRT",
+    kycStatus: kyc?.status ?? null,
+    excludedUntil: excluded,
+    realityCheckMinutes: user.realityCheckMinutes,
+  };
 }

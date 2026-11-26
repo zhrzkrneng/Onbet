@@ -12,7 +12,7 @@ export class ClientError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: { method?: "GET" | "POST"; body?: unknown } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown } = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -22,6 +22,21 @@ export async function apiFetch<T>(path: string, init: { method?: "GET" | "POST";
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
     });
+  } catch {
+    throw new ClientError(0, "network", {});
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new ClientError(res.status, String(data.error ?? `http_${res.status}`), data);
+  return data as T;
+}
+
+/** Multipart upload of one file (field "file"). */
+export async function apiUpload<T>(path: string, file: File): Promise<T> {
+  const body = new FormData();
+  body.append("file", file);
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { method: "POST", credentials: "same-origin", body, cache: "no-store" });
   } catch {
     throw new ClientError(0, "network", {});
   }
@@ -54,12 +69,34 @@ const MESSAGES: Record<string, string> = {
   invalid_iban: "شماره شبا معتبر نیست.",
   payment_gateway_unavailable: "درگاه پرداخت در دسترس نیست.",
   payment_not_found: "پرداخت پیدا نشد.",
+  kyc_required: "برای برداشت ابتدا احراز هویت را کامل کنید.",
+  invalid_name: "نام و نام خانوادگی را به درستی وارد کنید.",
+  invalid_national_id: "کد ملی معتبر نیست.",
+  invalid_birth_date: "تاریخ تولد معتبر نیست (مثال: ۱۳۷۵/۰۴/۱۸).",
+  underage: "برای استفاده از Onbet باید حداقل ۱۸ سال داشته باشید.",
+  national_id_taken: "این کد ملی قبلاً برای حساب دیگری ثبت شده است.",
+  kyc_locked: "اطلاعات احراز هویت در حال بررسی یا تأییدشده است و قابل تغییر نیست.",
+  kyc_profile_required: "ابتدا اطلاعات هویتی را ثبت کنید.",
+  kyc_documents_required: "هر دو تصویر (کارت ملی و سلفی) را بارگذاری کنید.",
+  unsupported_image: "فقط تصویر JPG، PNG یا WebP قابل قبول است.",
+  file_too_large: "حجم تصویر بیش از ۵ مگابایت است.",
+  invalid_limit: "سقف باید حداقل ۱۰,۰۰۰ تومان باشد.",
+  self_excluded: "حساب شما در دوره‌ی خودمحرومیت است؛ واریز و شرط تا پایان دوره بسته است.",
 };
+
+const PERIOD_FA: Record<string, string> = { day: "روزانه", week: "هفتگی", month: "ماهانه" };
+const KIND_FA: Record<string, string> = { deposit: "واریز", stake: "مبلغ شرط" };
+const dtf = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran" });
 
 export function errorMessage(e: unknown): string {
   if (e instanceof ClientError) {
     const base = MESSAGES[e.code] ?? "خطایی رخ داد. دوباره تلاش کنید.";
     if (e.code === "invalid_code" && typeof e.data.attemptsLeft === "number") return `${base} (${e.data.attemptsLeft} تلاش باقی مانده)`;
+    if (e.code === "limit_exceeded") {
+      const fmt = (n: unknown) => new Intl.NumberFormat("en-US").format(Number(n));
+      return `سقف ${KIND_FA[String(e.data.kind)] ?? ""} ${PERIOD_FA[String(e.data.period)] ?? ""} شما ${fmt(e.data.limit)} تومان است؛ در این بازه ${fmt(e.data.remaining)} تومان دیگر مجاز است.`;
+    }
+    if (e.code === "self_excluded" && typeof e.data.until === "string") return `${base} (تا ${dtf.format(new Date(e.data.until))})`;
     if ((e.code === "invalid_amount" || e.code === "stake_too_low") && typeof e.data.min === "number") return `${base} حداقل: ${new Intl.NumberFormat("en-US").format(e.data.min)} تومان`;
     return base;
   }

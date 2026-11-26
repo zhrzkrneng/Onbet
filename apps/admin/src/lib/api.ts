@@ -48,6 +48,9 @@ const MESSAGES: Record<string, string> = {
   unsupported_image: "فقط تصاویر JPG، PNG یا WebP مجاز است.",
   file_too_large: "حجم فایل بیش از ۵ مگابایت است.",
   invalid_request: "اطلاعات وارد شده معتبر نیست.",
+  kyc_not_pending: "این درخواست قبلاً بررسی شده است.",
+  kyc_not_found: "درخواست احراز هویت پیدا نشد.",
+  reason_required: "دلیل رد را انتخاب کنید.",
   feed_unavailable: "منبع داده (OddsPapi) در دسترس نیست؛ اتصال اینترنت سرور را بررسی کنید و دوباره تلاش کنید.",
 };
 
