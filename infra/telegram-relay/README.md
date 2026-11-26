@@ -17,6 +17,7 @@ TELEGRAM_PROXY_URL=http://127.0.0.1:7890
 1. در [dash.cloudflare.com](https://dash.cloudflare.com) وارد شوید ← **Workers & Pages** ← **Create** ← **Create Worker**.
 2. محتوای فایل [worker.js](worker.js) را جای کد پیش‌فرض بگذارید و **Deploy** کنید.
 3. (اختیاری، توصیه‌شده) در **Settings → Variables** یک متغیر `ALLOWED_BOT_ID` بسازید با عددِ قبل از `:` در توکن بات.
+   - **روش جایگزین (اتصال به GitHub):** اگر Worker را با «Import a repository» ساخته‌اید، در **Settings → Build** مقدار **Root directory** را `infra/telegram-relay` بگذارید. تنظیمات Worker در [wrangler.jsonc](wrangler.jsonc) است و `name` آن باید با اسم Worker در داشبورد یکی باشد. بدون این کار، build با خطای «run in the root of a workspace» شکست می‌خورد.
 4. آدرس Worker را در `.env` بگذارید:
 ```
 TELEGRAM_API_BASE=https://onbet-tg.<your-subdomain>.workers.dev

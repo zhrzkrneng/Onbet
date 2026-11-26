@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers config for the Telegram relay.
+  // In Workers Builds set "Root directory" to infra/telegram-relay.
+  // "name" must match the Worker's name in the Cloudflare dashboard.
+  "$schema": "https://unpkg.com/wrangler@4.168.0/config-schema.json",
+  "name": "onbet-tg",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}
