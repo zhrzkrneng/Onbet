@@ -2,6 +2,7 @@
 
 | تاریخ | نسخه | تغییر |
 |---|---|---|
+| 2026-11-27 | 0.13.1 | فاز ۸ب: اپ Expo SDK 58 (`apps/mobile`، خارج از workspaces)؛ ورود Bearer و `/v1/push/subscribe-app` با `ExpoPushSender` (۶۵ تست API)؛ اسکریپت `mobile:dev`؛ نیاز به Node.js ≥ 22.13 |
 | 2026-11-27 | 0.13.0 | فاز ۸ب (طراحی): ورود Bearer برای اپ (`client: "app"`)، ثبت دستگاه Expo (`/v1/push/subscribe-app`) و `ExpoPushSender`، اپ `apps/mobile` |
 | 2026-11-27 | 0.12.1 | پشتیبانی: پاسخ کارشناس برای مشتری (سایت و تلگرام) با نام ثابت «پشتیبانی Onbet» نمایش داده می‌شود؛ نام واقعی کارشناس فقط در دیتابیس و صندوق پنل ادمین می‌ماند. اتصال بات از ایران با relay روی Cloudflare Workers (`infra/telegram-relay` + `wrangler.jsonc`) |
 | 2026-11-26 | 0.12.0 | فاز ۸الف: مرکز اعلان و Web Push (VAPID، دسته‌بندی، حذف اشتراک منقضی، محافظت SSRF)، اعلان رویدادهای تسویه/ابطال/برداشت/KYC پس از commit، جدول Device برای اپ، `GET /v1/app/version`، PWA (manifest، service worker بدون کش داده‌ی زنده، صفحه‌ی آفلاین)؛ ۶۲ تست |

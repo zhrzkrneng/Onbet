@@ -18,9 +18,10 @@
     "api:dev": "npm run dev -w @onbet/api",
     "web:dev": "npm run dev -w @onbet/web",
     "web:build": "npm run build -w @onbet/web",
-    "sync:once": "npm run sync:once -w @onbet/api"
+    "sync:once": "npm run sync:once -w @onbet/api",
+    "mobile:dev": "npm --prefix apps/mobile run start"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   }
 }

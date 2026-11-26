@@ -30,7 +30,7 @@ export default function Live() {
           data={events.data?.items ?? []}
           keyExtractor={(e) => String(e.id)}
           ListHeaderComponent={
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", padding: 14, gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, flexDirection: "row-reverse", padding: 14, gap: 8 }}>
               <Seg
                 value={active}
                 onChange={setSport}

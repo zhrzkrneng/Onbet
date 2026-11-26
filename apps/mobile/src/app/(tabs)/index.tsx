@@ -31,7 +31,7 @@ export default function Home() {
       <Pressable accessibilityRole="search" onPress={() => router.push("/search")} style={{ marginHorizontal: 14, minHeight: 44, borderRadius: 12, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.border, justifyContent: "center", paddingHorizontal: 14 }}>
         <T muted>🔍 تیم، لیگ یا بازی…</T>
       </Pressable>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 10, paddingHorizontal: 14 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, flexDirection: "row-reverse", gap: 10, paddingHorizontal: 14 }}>
         {(sports.data ?? []).filter((x) => x.live + x.upcoming > 0).map((x) => {
           const l = sportLabel(x.slug, x.name);
           const on = x.slug === active;

@@ -94,7 +94,11 @@ export function OddsRow({ event, market }: { event: EventBase; market: Market | 
 }
 
 function statusLine(e: EventBase): { text: string; live: boolean } {
-  if (e.status === "live") return { text: `${liveMinute(e.startAt)}'`, live: true };
+  // The feed has no match clock; past ~2h the minute is meaningless, so just say "live".
+  if (e.status === "live") {
+    const m = liveMinute(e.startAt);
+    return { text: m <= 130 ? `${m}'` : "", live: true };
+  }
   return { text: `${fmtDay(e.startAt)} ${fmtTime(e.startAt)}`, live: false };
 }
 
@@ -106,7 +110,7 @@ export function EventCard({ e }: { e: EventItem }) {
       <Pressable accessibilityRole="button" accessibilityLabel={`${e.home.name} و ${e.away.name}`} onPress={() => router.push(`/event/${e.id}`)} style={{ gap: 8 }}>
         <Row>
           <T muted size={11} lines={1} style={s.sp}>🏆 {e.league.name}</T>
-          {st.live ? <Pill tone="live" text={`زنده ${st.text}`} /> : <T muted size={11}>{st.text}</T>}
+          {st.live ? <Pill tone="live" text={`زنده ${st.text}`.trim()} /> : <T muted size={11}>{st.text}</T>}
         </Row>
         {[e.home, e.away].map((t, i) => (
           <Row key={t.id}>

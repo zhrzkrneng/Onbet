@@ -77,7 +77,7 @@ export default function EventScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 14, gap: 10, paddingBottom: 110 }}>
           <Card style={{ alignItems: "center", gap: 10 }}>
-            {e.status === "live" ? <Pill tone="live" text={`زنده ${liveMinute(e.startAt)}'`} /> : <T muted size={12}>{fmtDay(e.startAt)} · {fmtTime(e.startAt)}</T>}
+            {e.status === "live" ? <Pill tone="live" text={liveMinute(e.startAt) <= 130 ? `زنده ${liveMinute(e.startAt)}'` : "زنده"} /> : <T muted size={12}>{fmtDay(e.startAt)} · {fmtTime(e.startAt)}</T>}
             <Row style={{ width: "100%" }}>
               <View style={{ flex: 1, alignItems: "center", gap: 6 }}>
                 <TeamBadge name={e.home.name} size={44} />

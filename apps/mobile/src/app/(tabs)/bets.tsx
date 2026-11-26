@@ -3,7 +3,7 @@ import { FlatList, RefreshControl, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { api, ApiError, errorMessage, type Bet } from "@/lib/api";
-import { faNum, fmtMoney, fmtOdds, outcomeLabel } from "@/lib/format";
+import { faNum, fmtMoney, fmtOdds, marketLabel, outcomeLabel } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { C, s } from "@/lib/theme";
 import { useData } from "@/lib/useData";
@@ -87,7 +87,7 @@ function BetCard({ b, trend, onDone }: { b: Bet; trend?: "up" | "dn"; onDone: (m
           <Row key={x.id} gap={8}>
             <T bold color={leg.color} size={13}>{leg.icon}</T>
             <View style={s.sp}>
-              <T size={13} lines={1}>{outcomeLabel(x.pick)} · {x.marketName}</T>
+              <T size={13} lines={1}>{outcomeLabel(x.pick)} · {marketLabel(x.marketName, null)}</T>
               <T muted size={11} lines={1}>{x.eventName}</T>
             </View>
             <T num bold size={13}>{fmtOdds(x.odds)}</T>
