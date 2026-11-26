@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Onbet",
+    "slug": "onbet",
+    "scheme": "onbet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon-512.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0F1E",
+    "ios": {
+      "bundleIdentifier": "com.onbet.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.onbet.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0F1E",
+        "foregroundImage": "./assets/maskable-512.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      ["expo-localization", { "supportsRTL": false, "forcesRTL": false }],
+      ["expo-secure-store", { "faceIDPermission": "Onbet برای باز کردن قفل اپ از Face ID استفاده می‌کند." }],
+      ["expo-local-authentication", { "faceIDPermission": "Onbet برای باز کردن قفل اپ از Face ID استفاده می‌کند." }],
+      ["expo-notifications", { "icon": "./assets/badge-96.png", "color": "#16E0A3" }],
+      ["expo-image-picker", { "photosPermission": "برای ارسال تصویر کارت ملی و سلفی جهت احراز هویت.", "cameraPermission": "برای گرفتن عکس کارت ملی و سلفی جهت احراز هویت." }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

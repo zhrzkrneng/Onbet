@@ -48,6 +48,23 @@
       ],
       "cwd": "design",
       "port": 5500
+    },
+    {
+      "name": "mobile",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
+      "cwd": "apps/mobile",
+      "port": 8081,
+      "env": {
+        "CI": "1",
+        "EXPO_NO_TELEMETRY": "1"
+      }
     }
   ]
 }

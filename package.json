@@ -5,7 +5,9 @@
   "description": "Onbet — sports prediction platform (web, admin, api, mobile)",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/api",
+    "apps/web",
+    "apps/admin"
   ],
   "scripts": {
     "test": "npm run test --workspaces --if-present",
