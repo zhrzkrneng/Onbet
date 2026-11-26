@@ -2,6 +2,7 @@ import type { BetStatus, SelectionResult } from "@prisma/client";
 import type { OddsProvider, SettlementResult } from "@onbet/feed";
 import type { Db } from "../db.js";
 import { lockWallet, post } from "../wallet/service.js";
+import { messages, type NotificationService } from "../notify/service.js";
 
 /** How long after kick-off we start asking the feed for official results. */
 export const RESULT_CHECK_AFTER_MIN = 105;
@@ -55,6 +56,7 @@ export class SettlementService {
     private readonly db: Db,
     private readonly feed: OddsProvider,
     private readonly now: () => Date = () => new Date(),
+    private readonly notifier?: Pick<NotificationService, "notify">,
   ) {}
 
   /** Settles every event that has pending selections and is finished, cancelled, or old enough. */
@@ -141,7 +143,7 @@ export class SettlementService {
 
   /** Pays out a bet once all its legs are decided. Idempotent (claims the bet with status=open). */
   async settleBet(betId: number): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    const settled = await this.db.$transaction(async (tx) => {
       const bet = await tx.bet.findUniqueOrThrow({ where: { id: betId }, include: { selections: true } });
       if (bet.status !== "open") return false;
       const result = betOutcome(bet.stake, bet.selections.map((s) => ({ result: s.result, odds: Number(s.odds) })));
@@ -152,7 +154,11 @@ export class SettlementService {
         const w = await lockWallet(tx, bet.userId);
         await post(tx, w.id, result.status === "void" ? "bet_refund" : "bet_win", result.payout, { type: "bet", id: bet.id });
       }
-      return true;
+      return { userId: bet.userId, status: result.status, payout: result.payout };
     });
+    if (!settled) return false;
+    // After commit: the player hears about it only once the money is really there.
+    await this.notifier?.notify(settled.userId, messages.betSettled(betId, settled.status, settled.payout));
+    return true;
   }
 }

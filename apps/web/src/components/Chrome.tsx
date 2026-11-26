@@ -9,6 +9,7 @@ import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { useBetslip } from "./BetslipProvider";
 import { useSession } from "./SessionProvider";
+import { NotificationBell } from "./Notifications";
 
 export function Header() {
   const path = usePathname();
@@ -41,7 +42,8 @@ export function Header() {
             <small>موجودی</small>
             <b className="num">{fmtMoney(me.balance)}</b>
           </Link>
-          <Link href="/wallet" className="btn btn-p">+ واریز</Link>
+          <Link href="/wallet" className="btn btn-p hdr-dep">+ واریز</Link>
+          <NotificationBell />
           <div style={{ position: "relative" }}>
             <button className="btn btn-o" aria-expanded={menu} onClick={() => setMenu(!menu)}>👤</button>
             {menu && (
@@ -49,6 +51,7 @@ export function Header() {
                 <div style={{ padding: "10px 14px", color: "var(--muted)", fontSize: 12 }} dir="ltr">{me.phone}</div>
                 <Link href="/account" role="menuitem" onClick={() => setMenu(false)}>👤 حساب من {me.kycStatus !== "verified" && <span className="st wt">احراز هویت</span>}</Link>
                 <Link href="/account#rg" role="menuitem" onClick={() => setMenu(false)}>🛡 بازی مسئولانه</Link>
+                <Link href="/account#notifications" role="menuitem" onClick={() => setMenu(false)}>🔔 تنظیم اعلان‌ها</Link>
                 <Link href="/wallet" role="menuitem">💰 کیف پول</Link>
                 <Link href="/bets" role="menuitem">🎟 شرط‌های من</Link>
                 <button role="menuitem" onClick={async () => { await logout(); slip.showToast("از حساب خارج شدید"); }}>↩ خروج</button>

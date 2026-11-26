@@ -7,6 +7,7 @@ import { fmtMoney } from "@/lib/i18n";
 import { RequireLogin } from "@/components/RequireLogin";
 import { useSession } from "@/components/SessionProvider";
 import { useBetslip } from "@/components/BetslipProvider";
+import { NotificationsCard } from "@/components/Notifications";
 
 type KycStatus = "none" | "pending" | "verified" | "rejected";
 type Kind = "deposit" | "stake";
@@ -311,6 +312,7 @@ function AccountInner() {
         <LimitsCard a={a} onChange={setA} />
         <ExclusionCard a={a} onChange={setA} />
         <ReminderCard a={a} onChange={setA} />
+        <NotificationsCard />
       </div>
     </div>
   );

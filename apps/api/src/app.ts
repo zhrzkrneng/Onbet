@@ -28,6 +28,8 @@ import { DEFAULT_KYC_DIR, KycService } from "./kyc/service.js";
 import { ResponsibleGamblingService } from "./rg/service.js";
 import { CashoutService } from "./cashout/service.js";
 import { adminCashoutRoutes } from "./admin/cashout-routes.js";
+import { NotificationService, pushSenderFromEnv, type PushSender } from "./notify/service.js";
+import { appVersionRoutes, notifyRoutes } from "./routes/notify.js";
 
 export const DEFAULT_UPLOAD_DIR = fileURLToPath(new URL("../uploads/", import.meta.url));
 
@@ -40,6 +42,8 @@ export interface AppOptions {
   /** Data feed for admin-triggered sync/settlement (defaults to the env provider). */
   feed?: OddsProvider;
   uploadDir?: string;
+  /** Push delivery (tests pass a memory sender); defaults to Web Push from VAPID_* env. */
+  pushSender?: PushSender;
   /** Private folder for identity documents (never under uploadDir). */
   kycDir?: string;
   require2fa?: boolean;
@@ -74,6 +78,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   const now = opts.now ?? (() => new Date());
   const auth = new AuthService(opts.db, opts.sms ?? new ConsoleSmsSender((m) => app.log.info(m)), { ...cfg.auth, now });
+  const notify = new NotificationService(opts.db, opts.pushSender ?? pushSenderFromEnv((m) => app.log.warn(m)), (m) => app.log.warn(m));
   const rg = new ResponsibleGamblingService(opts.db, now);
   const kyc = new KycService(opts.db, opts.kycDir ?? process.env.KYC_DIR ?? DEFAULT_KYC_DIR, now);
   const wallet = new WalletService(opts.db, cfg.payments, rg);
@@ -85,6 +90,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const cashout = new CashoutService(opts.db, cfg.staleLiveSeconds, now);
   await app.register(betRoutes, { auth, bets, cashout });
   await app.register(accountRoutes, { db: opts.db, auth, kyc, rg, now });
+  await app.register(notifyRoutes, { auth, notify });
+  await app.register(appVersionRoutes);
 
   const support = opts.support ?? new SupportService(opts.db, opts.supportNotifier ?? null, now);
   await app.register(supportRoutes, { auth, support, secureCookies: cfg.production });
@@ -101,8 +108,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     marginPercent: cfg.marginPercent,
     feed: () => (feed ??= createProviderFromEnv()),
     now,
+    notifier: notify,
   });
-  await app.register(adminKycRoutes, { db: opts.db, adminAuth, kyc, rg, now });
+  await app.register(adminKycRoutes, { db: opts.db, adminAuth, kyc, rg, now, notifier: notify });
   await app.register(adminCashoutRoutes, { db: opts.db, adminAuth, cashout });
   return app;
 }

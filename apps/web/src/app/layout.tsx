@@ -6,11 +6,15 @@ import { SessionProvider } from "@/components/SessionProvider";
 import { SupportWidget } from "@/components/SupportChat";
 import { AuthModal, BottomNav, Header, Toast } from "@/components/Chrome";
 import { ExclusionBanner, RealityCheck } from "@/components/Responsible";
+import { PwaManager } from "@/components/Pwa";
 
 export const metadata: Metadata = {
   title: { default: "Onbet — پیش‌بینی ورزشی", template: "%s | Onbet" },
   description: "پیش‌بینی زنده و پیش از بازی فوتبال، بسکتبال، تنیس و ده‌ها ورزش دیگر.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Onbet", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = { themeColor: "#0A0F1E", width: "device-width", initialScale: 1 };
@@ -45,6 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SupportWidget />
           <Toast />
           <RealityCheck />
+          <PwaManager />
         </BetslipProvider>
         </SessionProvider>
       </body>

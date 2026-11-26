@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { MAX_UPLOAD_BYTES, sniffImage } from "../media.js";
+import { messages, type NotificationService } from "../notify/service.js";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -23,6 +24,7 @@ export interface AdminRoutesOptions {
   /** Lazily created so the admin API works without a feed key. */
   feed: () => OddsProvider;
   now?: () => Date;
+  notifier?: Pick<NotificationService, "notify">;
 }
 
 const page = (q: { page?: string; pageSize?: string }) => {
@@ -325,7 +327,7 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
     { onRequest: aa.guard("bets.void"), schema: { params: idParams, body: { type: "object", required: ["reason"], properties: { reason: { type: "string", minLength: 3, maxLength: 300 } } } } },
     async (req) => {
       const id = Number(req.params.id);
-      return db.$transaction(async (tx) => {
+      const r = await db.$transaction(async (tx) => {
         const bet = await tx.bet.findUnique({ where: { id } });
         if (!bet) throw new HttpError(404, "bet_not_found");
         const claimed = await tx.bet.updateMany({ where: { id, status: "open" }, data: { status: "void", payout: bet.stake, settledAt: now() } });
@@ -334,8 +336,10 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
         const w = await lockWallet(tx, bet.userId);
         await post(tx, w.id, "bet_refund", bet.stake, { type: "bet", id });
         await audit(tx, req, "bet.void", "bet", id, req.body);
-        return { id, status: "void", refunded: n(bet.stake) };
+        return { id, status: "void" as const, refunded: n(bet.stake), userId: bet.userId, stake: bet.stake };
       });
+      await opts.notifier?.notify(r.userId, messages.betSettled(id, "void", r.stake));
+      return { id: r.id, status: r.status, refunded: r.refunded };
     },
   );
 
@@ -377,7 +381,7 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
     `${P}/withdrawals/:id/approve`,
     { onRequest: aa.guard("finance"), schema: { params: uuidParams, body: { type: "object", required: ["reference"], properties: { reference: { type: "string", minLength: 3, maxLength: 100 } } } } },
     async (req) => {
-      return db.$transaction(async (tx) => {
+      const p = await db.$transaction(async (tx) => {
         // The amount was already held from the wallet when the user requested it.
         const claimed = await tx.payment.updateMany({
           where: { id: req.params.id, kind: "withdrawal", status: "pending" },
@@ -385,8 +389,10 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
         });
         if (claimed.count !== 1) throw new HttpError(409, "withdrawal_not_pending");
         await audit(tx, req, "withdrawal.approve", "payment", req.params.id, req.body);
-        return { id: req.params.id, status: "succeeded" };
+        return tx.payment.findUniqueOrThrow({ where: { id: req.params.id } });
       });
+      await opts.notifier?.notify(p.userId, messages.withdrawal(true, p.amount));
+      return { id: p.id, status: "succeeded" };
     },
   );
 
@@ -394,7 +400,7 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
     `${P}/withdrawals/:id/reject`,
     { onRequest: aa.guard("finance"), schema: { params: uuidParams, body: { type: "object", required: ["reason"], properties: { reason: { type: "string", minLength: 3, maxLength: 300 } } } } },
     async (req) => {
-      return db.$transaction(async (tx) => {
+      const p = await db.$transaction(async (tx) => {
         const p = await tx.payment.findFirst({ where: { id: req.params.id, kind: "withdrawal" } });
         if (!p) throw new HttpError(404, "payment_not_found");
         const claimed = await tx.payment.updateMany({
@@ -405,8 +411,10 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
         const w = await lockWallet(tx, p.userId);
         await post(tx, w.id, "withdraw_release", p.amount, { type: "payment", id: p.id });
         await audit(tx, req, "withdrawal.reject", "payment", p.id, req.body);
-        return { id: p.id, status: "failed", released: n(p.amount) };
+        return p;
       });
+      await opts.notifier?.notify(p.userId, messages.withdrawal(false, p.amount, req.body.reason));
+      return { id: p.id, status: "failed", released: n(p.amount) };
     },
   );
 
@@ -583,7 +591,7 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
   );
 
   app.post(`${P}/settlement/run`, { onRequest: aa.guard("sync") }, async (req) => {
-    const r = await new SettlementService(db, opts.feed(), now).settleDue().catch((e: Error) => {
+    const r = await new SettlementService(db, opts.feed(), now, opts.notifier).settleDue().catch((e: Error) => {
       throw new HttpError(502, "feed_unavailable", { detail: String(e.message).slice(0, 200) });
     });
     await audit(db, req, "settlement.run", "settlement", null, r);

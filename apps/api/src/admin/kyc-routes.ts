@@ -6,6 +6,7 @@ import { ageAt, formatJalali } from "../kyc/identity.js";
 import { KYC_DOC_KINDS, REJECT_REASONS, type KycDocKind, type KycService } from "../kyc/service.js";
 import type { ResponsibleGamblingService } from "../rg/service.js";
 import { audit, type AdminAuthService } from "./auth.js";
+import { messages, type NotificationService } from "../notify/service.js";
 
 export interface AdminKycRoutesOptions {
   db: Db;
@@ -13,6 +14,7 @@ export interface AdminKycRoutesOptions {
   kyc: KycService;
   rg: ResponsibleGamblingService;
   now: () => Date;
+  notifier?: Pick<NotificationService, "notify">;
 }
 
 const userParams = { type: "object", required: ["userId"], properties: { userId: { type: "string", pattern: "^[0-9]+$" } } } as const;
@@ -101,6 +103,7 @@ export async function adminKycRoutes(app: FastifyInstance, opts: AdminKycRoutesO
       const approve = req.body.decision === "approve";
       const p = await kyc.review(userId, req.admin!.id, approve, req.body.reason);
       await audit(db, req, approve ? "kyc.approve" : "kyc.reject", "kyc", userId, approve ? undefined : { reason: p.rejectReason });
+      await opts.notifier?.notify(userId, messages.kyc(approve, p.rejectReason));
       return { userId, status: p.status, rejectReason: p.rejectReason };
     },
   );

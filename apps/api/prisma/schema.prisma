@@ -138,24 +138,28 @@ enum UserStatus {
 }
 
 model User {
-  id                  Int         @id @default(autoincrement())
+  id                  Int            @id @default(autoincrement())
   /// E.164, e.g. +989121234567
-  phone               String      @unique
-  status              UserStatus  @default(active)
+  phone               String         @unique
+  status              UserStatus     @default(active)
   termsAcceptedAt     DateTime
   adultConfirmedAt    DateTime
-  createdAt           DateTime    @default(now())
+  createdAt           DateTime       @default(now())
   lastLoginAt         DateTime?
   /// Self-exclusion: no deposits or bets until this moment (withdrawals stay open).
   excludedUntil       DateTime?
   /// Reality-check reminder interval in minutes (null = off).
   realityCheckMinutes Int?
+  /// Notification categories the player switched off, e.g. {"bets": false}. Missing = on.
+  notificationPrefs   Json?
   kyc                 KycProfile?
   limits              RgLimit[]
   wallet              Wallet?
   sessions            Session[]
   bets                Bet[]
   payments            Payment[]
+  notifications       Notification[]
+  devices             Device[]
 }
 
 model OtpCode {
@@ -572,4 +576,50 @@ model RgLimit {
   updatedAt     DateTime    @updatedAt
 
   @@unique([userId, kind, period])
+}
+
+// ---------------------------------------------------------------- phase 8: notifications + devices
+
+/// In-app notification (bell). Always stored; pushed to devices when the category is on.
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// bets | payments | account
+  category  String
+  /// bet_won, bet_lost, bet_void, withdrawal_approved, withdrawal_rejected, kyc_verified, kyc_rejected
+  type      String
+  title     String
+  body      String
+  /// Site path to open, e.g. /bets
+  url       String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+enum DevicePlatform {
+  web
+  android
+  ios
+}
+
+/// A push target: a Web Push subscription (endpoint + keys) or a native app token (phase 8b).
+model Device {
+  id         Int            @id @default(autoincrement())
+  userId     Int
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   DevicePlatform
+  /// Web Push endpoint URL, or "expo:<token>" for native apps.
+  endpoint   String         @unique
+  p256dh     String?
+  auth       String?
+  userAgent  String?
+  appVersion String?
+  lastSeenAt DateTime       @default(now())
+  createdAt  DateTime       @default(now())
+
+  @@index([userId])
 }
