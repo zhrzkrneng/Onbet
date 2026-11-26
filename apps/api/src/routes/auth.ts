@@ -19,10 +19,22 @@ export interface AuthRoutesOptions {
   secureCookies: boolean;
 }
 
-/** onRequest hook: 401 unless a valid session cookie is present (runs before body validation); sets req.user. */
+/**
+ * Session token of the request: the web's httpOnly cookie, or `Authorization: Bearer <token>` from the mobile app.
+ * The cookie wins when both are present.
+ */
+export function sessionToken(req: FastifyRequest): string | undefined {
+  const cookie = req.cookies[SESSION_COOKIE];
+  if (cookie) return cookie;
+  const h = req.headers.authorization;
+  const m = typeof h === "string" ? /^Bearer\s+([A-Za-z0-9_-]{20,200})$/.exec(h.trim()) : null;
+  return m?.[1];
+}
+
+/** onRequest hook: 401 unless a valid session (cookie or bearer) is present (runs before body validation); sets req.user. */
 export function requireUser(auth: AuthService) {
   return async (req: FastifyRequest) => {
-    const user = await auth.userForToken(req.cookies[SESSION_COOKIE]);
+    const user = await auth.userForToken(sessionToken(req));
     if (!user) throw new HttpError(401, "unauthorized");
     req.user = user;
   };
@@ -43,7 +55,7 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
     },
   );
 
-  app.post<{ Body: { phone: string; code: string; acceptTerms?: boolean; confirmAdult?: boolean } }>(
+  app.post<{ Body: { phone: string; code: string; acceptTerms?: boolean; confirmAdult?: boolean; client?: "web" | "app" } }>(
     "/v1/auth/verify",
     {
       schema: {
@@ -55,20 +67,24 @@ export async function authRoutes(app: FastifyInstance, opts: AuthRoutesOptions) 
             code: { type: "string", maxLength: 10 },
             acceptTerms: { type: "boolean" },
             confirmAdult: { type: "boolean" },
+            client: { type: "string", enum: ["web", "app"] },
           },
         },
       },
     },
     async (req, reply) => {
-      const { user, isNew } = await auth.verifyOtp(req.body);
+      const { client, ...body } = req.body;
+      const { user, isNew } = await auth.verifyOtp(body);
       const s = await auth.createSession(user.id, { ip: req.ip, userAgent: req.headers["user-agent"] });
+      // The app keeps the token in the phone's secure storage; the web gets an httpOnly cookie it can't read.
+      if (client === "app") return { isNew, user: await meDto(db, user), token: s.token, expiresAt: s.expiresAt.toISOString() };
       setCookie(reply, s.token, s.expiresAt);
       return { isNew, user: await meDto(db, user) };
     },
   );
 
   app.post("/v1/auth/logout", async (req, reply) => {
-    await auth.revoke(req.cookies[SESSION_COOKIE]);
+    await auth.revoke(sessionToken(req));
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return { ok: true };
   });

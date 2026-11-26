@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { SupportMessage } from "@prisma/client";
 import type { AuthService } from "../auth/service.js";
 import { SUPPORT_DISPLAY_NAME, type SupportService } from "../support/service.js";
-import { SESSION_COOKIE } from "./auth.js";
+import { sessionToken } from "./auth.js";
 
 export const GUEST_COOKIE = "onbet_support";
 
@@ -18,7 +18,7 @@ export async function supportRoutes(app: FastifyInstance, opts: { auth: AuthServ
   const { support } = opts;
 
   const who = async (req: FastifyRequest, reply: FastifyReply, create: boolean) => {
-    const user = await opts.auth.userForToken(req.cookies[SESSION_COOKIE]);
+    const user = await opts.auth.userForToken(sessionToken(req));
     if (user) return { userId: user.id };
     let guestKey = req.cookies[GUEST_COOKIE];
     if (guestKey && !/^[A-Za-z0-9_-]{30,60}$/.test(guestKey)) guestKey = undefined;

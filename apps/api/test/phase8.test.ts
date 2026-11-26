@@ -78,7 +78,7 @@ const bet = async (ev: string, out: string, odds: number) =>
 test("push endpoints: only public https push services are accepted", async () => {
   assert.equal(isValidPushEndpoint(ENDPOINT), true);
   for (const bad of ["http://fcm.googleapis.com/x", "https://localhost/x", "https://10.0.0.5/x", "https://[::1]/x", "https://db.internal/x", "not a url"]) assert.equal(isValidPushEndpoint(bad), false, bad);
-  assert.deepEqual((await api("GET", "/v1/push/config")).json(), { enabled: true, publicKey: "BTestPublicKey" });
+  assert.deepEqual((await api("GET", "/v1/push/config")).json(), { enabled: true, publicKey: "BTestPublicKey", app: true });
   assert.equal((await api("POST", "/v1/push/subscribe", { endpoint: "https://127.0.0.1/hook", keys: { p256dh: "k", auth: "a" } })).json().error, "invalid_endpoint");
   const ok = await api("POST", "/v1/push/subscribe", { endpoint: ENDPOINT, keys: { p256dh: "BKey", auth: "Auth" } });
   assert.equal(ok.json().platform, "web");

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { AuthService } from "../auth/service.js";
-import { CATEGORIES, type Category, type NotificationService } from "../notify/service.js";
+import { CATEGORIES, type Category, type NotificationService, type PushSender } from "../notify/service.js";
 import { requireUser } from "./auth.js";
 
 const notificationDto = (n: { id: number; category: string; type: string; title: string; body: string; url: string | null; readAt: Date | null; createdAt: Date }) => ({
@@ -33,7 +33,29 @@ export async function notifyRoutes(app: FastifyInstance, opts: { auth: AuthServi
     },
   );
 
-  app.get("/v1/push/config", async () => ({ enabled: notify.push.enabled, publicKey: notify.push.publicKey }));
+  // `enabled` is about browser (Web Push) delivery; the app always registers and the server relays via Expo.
+  app.get("/v1/push/config", async () => {
+    const p = notify.push as PushSender & { webEnabled?: boolean };
+    return { enabled: p.webEnabled ?? p.enabled, publicKey: p.publicKey, app: true };
+  });
+
+  app.post<{ Body: { token: string; platform: "android" | "ios"; appVersion?: string } }>(
+    "/v1/push/subscribe-app",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["token", "platform"],
+          additionalProperties: false,
+          properties: { token: { type: "string", maxLength: 250 }, platform: { type: "string", enum: ["android", "ios"] }, appVersion: { type: "string", maxLength: 20 } },
+        },
+      },
+    },
+    async (req) => {
+      const d = await notify.subscribeApp(req.user!.id, req.body, { userAgent: req.headers["user-agent"] });
+      return { id: d.id, platform: d.platform, endpoint: d.endpoint };
+    },
+  );
 
   app.post<{ Body: { endpoint: string; keys: { p256dh: string; auth: string } } }>(
     "/v1/push/subscribe",

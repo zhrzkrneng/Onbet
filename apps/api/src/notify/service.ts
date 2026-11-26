@@ -47,8 +47,64 @@ export class WebPushSender implements PushSender {
   }
 }
 
+export const EXPO_PREFIX = "expo:";
+const EXPO_TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]$/;
+export const isExpoToken = (t: string) => EXPO_TOKEN.test(t);
+
+/** Mobile app devices (`expo:<token>`) via Expo's push service (which relays to FCM / APNs). */
+export class ExpoPushSender implements PushSender {
+  readonly enabled = true;
+  readonly publicKey = null;
+  constructor(
+    private readonly accessToken: string | null = null,
+    private readonly fetchFn: typeof fetch = fetch,
+    private readonly log: (m: string) => void = () => {},
+  ) {}
+
+  async send(device: Device, payload: { title: string; body: string; url?: string; tag: string }) {
+    if (device.platform === "web" || !device.endpoint.startsWith(EXPO_PREFIX)) return "error" as const;
+    try {
+      const res = await this.fetchFn("https://exp.host/--/api/v2/push/send", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json", ...(this.accessToken ? { authorization: `Bearer ${this.accessToken}` } : {}) },
+        body: JSON.stringify({ to: device.endpoint.slice(EXPO_PREFIX.length), title: payload.title, body: payload.body, data: { url: payload.url ?? "/" }, sound: "default", channelId: "default", ttl: 3600 }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const json = (await res.json().catch(() => null)) as { data?: { status?: string; details?: { error?: string } } } | null;
+      if (json?.data?.status === "ok") return "ok" as const;
+      if (json?.data?.details?.error === "DeviceNotRegistered") return "gone" as const;
+      this.log(`expo push failed (${res.status}): ${json?.data?.details?.error ?? "unknown"}`);
+      return "error" as const;
+    } catch (e) {
+      this.log(`expo push failed (network): ${(e as Error).message}`);
+      return "error" as const;
+    }
+  }
+}
+
+/** Routes each device to the sender for its platform (web push for browsers, Expo for the app). */
+export class CompositePushSender implements PushSender {
+  constructor(
+    private readonly web: PushSender,
+    private readonly app: PushSender,
+  ) {}
+  get enabled() {
+    return this.web.enabled || this.app.enabled;
+  }
+  get publicKey() {
+    return this.web.publicKey;
+  }
+  get webEnabled() {
+    return this.web.enabled;
+  }
+  send(device: Device, payload: { title: string; body: string; url?: string; tag: string }) {
+    return device.platform === "web" ? this.web.send(device, payload) : this.app.send(device, payload);
+  }
+}
+
 export function pushSenderFromEnv(log?: (m: string) => void): PushSender {
-  return new WebPushSender(process.env.VAPID_PUBLIC_KEY || null, process.env.VAPID_PRIVATE_KEY || null, process.env.VAPID_SUBJECT || "mailto:support@onbet.local", log);
+  const web = new WebPushSender(process.env.VAPID_PUBLIC_KEY || null, process.env.VAPID_PRIVATE_KEY || null, process.env.VAPID_SUBJECT || "mailto:support@onbet.local", log);
+  return new CompositePushSender(web, new ExpoPushSender(process.env.EXPO_ACCESS_TOKEN || null, fetch, log));
 }
 
 /** Only https push services; blocks SSRF to internal hosts via forged endpoints. */
@@ -114,6 +170,14 @@ export class NotificationService {
       create: { userId, platform: "web", endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth, userAgent: meta.userAgent?.slice(0, 300) },
       update: { userId, p256dh: sub.p256dh, auth: sub.auth, userAgent: meta.userAgent?.slice(0, 300), lastSeenAt: new Date() },
     });
+  }
+
+  /** Mobile app: one Expo push token per app install. Moves to the new user on a shared phone. */
+  async subscribeApp(userId: number, input: { token: string; platform: "android" | "ios"; appVersion?: string }, meta: { userAgent?: string }) {
+    if (!isExpoToken(input.token)) throw new HttpError(400, "invalid_push_token");
+    const endpoint = EXPO_PREFIX + input.token;
+    const data = { userId, platform: input.platform, appVersion: input.appVersion?.slice(0, 20), userAgent: meta.userAgent?.slice(0, 300) };
+    return this.db.device.upsert({ where: { endpoint }, create: { ...data, endpoint }, update: { ...data, lastSeenAt: new Date() } });
   }
 
   async unsubscribe(userId: number, endpoint: string) {
