@@ -44,6 +44,12 @@ export function betOutcome(stake: bigint, legs: { result: SelectionResult; odds:
   return { status: allVoid ? "void" : "won", payout };
 }
 
+/** OddsPapi market 101 = full-time result; outcomes 101 (home), 102 (draw), 103 (away). */
+export function oneXTwoFromScore(home: number, away: number): [string, SelectionResult][] {
+  const winner = home > away ? "101" : home < away ? "103" : "102";
+  return ["101", "102", "103"].map((o) => [`101:${o}`, o === winner ? "win" : "lose"]);
+}
+
 export class SettlementService {
   constructor(
     private readonly db: Db,
@@ -52,7 +58,7 @@ export class SettlementService {
   ) {}
 
   /** Settles every event that has pending selections and is finished, cancelled, or old enough. */
-  async settleDue(): Promise<{ events: number; selections: number; bets: number }> {
+  async settleDue(): Promise<{ events: number; selections: number; bets: number; errors: number }> {
     const cutoff = new Date(this.now().getTime() - RESULT_CHECK_AFTER_MIN * 60_000);
     const events = await this.db.event.findMany({
       where: {
@@ -61,13 +67,19 @@ export class SettlementService {
       },
       select: { id: true },
     });
-    const total = { events: 0, selections: 0, bets: 0 };
+    const total = { events: 0, selections: 0, bets: 0, errors: 0 };
     for (const e of events) {
-      const r = await this.settleEvent(e.id);
-      total.events++;
-      total.selections += r.selections;
-      total.bets += r.bets;
+      try {
+        const r = await this.settleEvent(e.id);
+        total.events++;
+        total.selections += r.selections;
+        total.bets += r.bets;
+      } catch {
+        // one event's feed failure must not block settling the others; it is retried next run
+        total.errors++;
+      }
     }
+    if (total.errors > 0 && total.events === 0) throw new Error(`settlement feed failed for all ${total.errors} events`);
     return total;
   }
 
@@ -80,7 +92,13 @@ export class SettlementService {
     if (event.status === "cancelled") {
       results = new Map(pending.map((s) => [`${s.outcome.market.externalId}:${s.outcome.externalId}`, "void" as const]));
     } else {
-      const official = await this.feed.getSettlements(event.externalId);
+      let official: Awaited<ReturnType<OddsProvider["getSettlements"]>> = [];
+      let feedError: unknown = null;
+      try {
+        official = await this.feed.getSettlements(event.externalId);
+      } catch (e) {
+        feedError = e;
+      }
       results = new Map();
       for (const s of official) {
         const r = RESULT[s.result];
@@ -89,6 +107,13 @@ export class SettlementService {
       if (official.length > 0 && event.status !== "finished") {
         await this.db.event.update({ where: { id: eventId }, data: { status: "finished" } });
       }
+      // Fallback: OddsPapi often has no (or failing) settlements; a finished event's full-time
+      // score is enough to decide the 1X2 market, so those legs are never stuck.
+      if (event.status === "finished") {
+        const score = await this.finalScore(event);
+        if (score) for (const [key, r] of oneXTwoFromScore(score.home, score.away)) if (!results.has(key)) results.set(key, r);
+      }
+      if (feedError && results.size === 0) throw feedError;
     }
 
     let selections = 0;
@@ -104,6 +129,14 @@ export class SettlementService {
     let bets = 0;
     for (const betId of touchedBets) if (await this.settleBet(betId)) bets++;
     return { selections, bets };
+  }
+
+  private async finalScore(event: { id: number; externalId: string; scoreHome: number | null; scoreAway: number | null }) {
+    if (event.scoreHome !== null && event.scoreAway !== null) return { home: event.scoreHome, away: event.scoreAway };
+    const s = await this.feed.getScore(event.externalId).catch(() => null);
+    if (!s) return null;
+    await this.db.event.update({ where: { id: event.id }, data: { scoreHome: s.home, scoreAway: s.away } });
+    return { home: s.home, away: s.away };
   }
 
   /** Pays out a bet once all its legs are decided. Idempotent (claims the bet with status=open). */

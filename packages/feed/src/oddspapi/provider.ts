@@ -196,14 +196,24 @@ export function mapOdds(raw: RawOddsResponse, bookmaker: string, defs: Map<strin
   return markets;
 }
 
+type RawPeriodScore = { participant1Score?: number | null; participant2Score?: number | null; updatedAt?: string | null };
+
+/** Live v4 shape: `scores.periods.{fulltime,p1,p2,...}`; older samples: `scores.{"0","1",...}`. */
 export function mapScores(raw: RawScores): Score | null {
-  const entries = Object.entries(raw.scores ?? {}).sort(([a], [b]) => Number(a) - Number(b));
+  const container = (raw.scores ?? {}) as Record<string, unknown>;
+  const source = (container.periods && typeof container.periods === "object" ? container.periods : container) as Record<string, RawPeriodScore>;
+  const entries = Object.entries(source).filter(
+    ([, s]) => !!s && Number.isFinite(s.participant1Score) && Number.isFinite(s.participant2Score),
+  ) as [string, Required<Pick<RawPeriodScore, "participant1Score" | "participant2Score">> & RawPeriodScore][];
   if (entries.length === 0) return null;
-  const periods = entries.map(([period, s]) => ({ period, home: s.participant1Score, away: s.participant2Score }));
-  // Period "0" is the full/current result in the OddsPapi samples; fall back to the sum of periods.
-  const total = raw.scores?.["0"];
-  const home = total ? total.participant1Score : periods.reduce((a, p) => a + p.home, 0);
-  const away = total ? total.participant2Score : periods.reduce((a, p) => a + p.away, 0);
+  const totalKey = ["fulltime", "result", "current", "0"].find((k) => entries.some(([p]) => p === k));
+  const parts = entries.filter(([p]) => p !== totalKey).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
+  const ordered = totalKey ? [entries.find(([p]) => p === totalKey)!, ...parts] : parts;
+  const periods = ordered.map(([period, s]) => ({ period, home: s.participant1Score as number, away: s.participant2Score as number }));
+  // Prefer the explicit full-time/current total; otherwise sum the regular periods (p1, p2, ...).
+  const regular = periods.filter((p) => /^p?\d+$/.test(p.period));
+  const home = totalKey ? periods[0]!.home : regular.reduce((a, p) => a + p.home, 0);
+  const away = totalKey ? periods[0]!.away : regular.reduce((a, p) => a + p.away, 0);
   const latest = entries
     .map(([, s]) => s.updatedAt)
     .filter((x): x is string => !!x)

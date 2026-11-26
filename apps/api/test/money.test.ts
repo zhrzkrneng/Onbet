@@ -206,3 +206,42 @@ test("betOutcome math", () => {
   assert.deepEqual(betOutcome(100_000n, [{ result: "push", odds: 2 }, { result: "void", odds: 3 }]), { status: "void", payout: 100_000n });
   assert.equal(betOutcome(100_000n, [{ result: "win", odds: 2 }, { result: "pending", odds: 3 }]), null);
 });
+
+test("settlement falls back to the final score for 1X2 when the feed's settlements fail, and isolates errors", async () => {
+  const soon = new Date(Date.now() + 3_600_000);
+  feed.events.push(event("E", "upcoming", soon), event("F", "upcoming", soon), event("G", "upcoming", soon));
+  for (const id of ["E", "F", "G"]) feed.markets.set(id, [oneXTwo(2.0, 3.0, 4.0)]);
+  const sync = new SyncService(db, feed, { marginPercent: 0 });
+  await sync.syncEvents("soccer");
+  const evs = await db.event.findMany({ where: { externalId: { in: ["E", "F", "G"] } } });
+  await sync.syncOdds(evs.map((e) => e.id));
+
+  const punter = cookie;
+  const start = await balance(punter);
+  const bet = async (ev: string, out: string, odds: number) =>
+    (await api("POST", "/v1/bets", { type: "single", stake: 20_000, selections: [{ outcomeId: await outcome(ev, "101", out), odds }] }, punter)).json().bets[0].id as number;
+  const eDraw = await bet("E", "102", 3);
+  const eHome = await bet("E", "101", 2);
+  const fHome = await bet("F", "101", 2);
+  const gAway = await bet("G", "103", 4);
+
+  // E: settlements endpoint fails, score known (2-2) -> draw wins via fallback
+  // F: settlements fail and no score anywhere -> stays open, counted as error
+  // G: no official settlements, score fetched from feed (0-1) -> away wins
+  await db.event.updateMany({ where: { externalId: "E" }, data: { status: "finished", scoreHome: 2, scoreAway: 2 } });
+  await db.event.updateMany({ where: { externalId: { in: ["F", "G"] } }, data: { status: "finished" } });
+  feed.scores.set("G", { eventId: "G", home: 0, away: 1, periods: [] });
+  const down = new StubProvider();
+  Object.assign(down, { scores: feed.scores });
+  down.getSettlements = async (id: string) => {
+    if (id === "G") return [];
+    throw new Error("OddsPapi 500 INTERNAL_ERROR");
+  };
+  const r = await new SettlementService(db, down).settleDue();
+  assert.equal(r.errors, 1);
+  const status = async (id: number) => (await db.bet.findUniqueOrThrow({ where: { id } })).status;
+  assert.deepEqual([await status(eDraw), await status(eHome), await status(fHome), await status(gAway)], ["won", "lost", "open", "won"]);
+  assert.equal(await balance(punter), start - 80_000 + 60_000 + 80_000);
+  const g = await db.event.findFirstOrThrow({ where: { externalId: "G" } });
+  assert.deepEqual([g.scoreHome, g.scoreAway], [0, 1], "fetched score is stored");
+});

@@ -74,7 +74,8 @@ export interface RawMarketDef {
 
 export interface RawScores {
   fixtureId: string;
-  scores?: Record<string, { participant1Score: number; participant2Score: number; updatedAt?: string }>;
+  /** v4 live: { periods: { fulltime, p1, p2, ... } }; older samples: { "0": ..., "1": ... } */
+  scores?: Record<string, unknown>;
 }
 
 export type RawResult = "WIN" | "LOSE" | "HALFWIN" | "HALFLOSS" | "PUSH" | "CANCELLED" | "UNDECIDED";

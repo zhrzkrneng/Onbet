@@ -57,6 +57,17 @@ test("mapScores and mapSettlements", () => {
   assert.equal(s!.away, 1);
   assert.deepEqual(s!.periods.map((p) => p.period), ["0", "1"]);
   assert.equal(mapScores({ fixtureId: "id1", scores: {} }), null);
+  // live v4 payload shape (captured 2026-11-26)
+  const live = mapScores({ fixtureId: "id2", scores: { periods: {
+    fulltime: { participant1Score: 1, participant2Score: 2, updatedAt: "2026-11-26T12:02:09.924133+00:00" },
+    p1: { participant1Score: 1, participant2Score: 1, updatedAt: "2026-11-26T12:02:09.924133+00:00" },
+    p2: { participant1Score: 0, participant2Score: 1, updatedAt: "2026-11-26T12:02:09.924133+00:00" },
+  } } } as never);
+  assert.deepEqual([live!.home, live!.away], [1, 2]);
+  assert.deepEqual(live!.periods.map((p) => p.period), ["fulltime", "p1", "p2"]);
+  const partial = mapScores({ fixtureId: "id3", scores: { periods: { p1: { participant1Score: 1, participant2Score: 0 }, p2: { participant1Score: 2, participant2Score: 0 } } } } as never);
+  assert.deepEqual([partial!.home, partial!.away], [3, 0], "sum of periods when no total");
+  assert.equal(mapScores({ fixtureId: "id4", scores: { periods: {} } } as never), null);
 
   const st = mapSettlements({ fixtureId: "id1", markets: { "101": { outcomes: { "101": { players: { "0": { result: "WIN" } } }, "102": { players: { "0": { result: "HALFLOSS" } } } } } } });
   assert.deepEqual(st, [

@@ -57,8 +57,9 @@ export default function ActivityPage() {
         const r = await call<{ events: number; results: number; oddsEvents: number; outcomes: number; requests: number }>("/sync/run", "POST", { sport: "soccer", oddsEvents });
         setNote({ ok: true, text: `همگام‌سازی انجام شد: ${faNum(r.events)} بازی، ${faNum(r.results)} به‌روزرسانی نتیجه، ضرایب ${faNum(r.oddsEvents)} بازی (${faNum(r.outcomes)} ضریب) — ${faNum(r.requests)} درخواست OddsPapi مصرف شد.` });
       } else {
-        const r = await call<{ events: number; selections: number; bets: number }>("/settlement/run", "POST", {});
-        setNote({ ok: true, text: `تسویه انجام شد: ${faNum(r.events)} بازی بررسی، ${faNum(r.bets)} شرط تسویه شد.` });
+        const r = await call<{ events: number; selections: number; bets: number; errors?: number }>("/settlement/run", "POST", {});
+        const failed = r.errors ? ` — ${faNum(r.errors)} بازی به‌خاطر خطای منبع داده ماند و دفعه‌ی بعد دوباره بررسی می‌شود.` : "";
+        setNote({ ok: true, text: `تسویه انجام شد: ${faNum(r.events)} بازی بررسی، ${faNum(r.bets)} شرط تسویه شد.${failed}` });
       }
       load();
     } catch (e) {
