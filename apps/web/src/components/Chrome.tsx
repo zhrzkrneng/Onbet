@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch, ClientError, errorMessage } from "@/lib/client";
 import { fmtMoney } from "@/lib/i18n";
 import { Logo } from "./Logo";
+import { SearchBox } from "./SearchBox";
 import { useBetslip } from "./BetslipProvider";
 import { useSession } from "./SessionProvider";
 
@@ -26,10 +27,13 @@ export function Header() {
       <nav className="menu">
         <Link className={on("/sports")} href="/sports/soccer">ورزش‌ها</Link>
         <Link className={`live ${on("/live")}`} href="/live">زنده</Link>
+        <Link className={on("/results")} href="/results">نتایج</Link>
+        <Link className={on("/promotions")} href="/promotions">پروموشن‌ها</Link>
         {me && <Link className={on("/bets")} href="/bets">شرط‌های من</Link>}
         <Link className={on("/support")} href="/support">پشتیبانی</Link>
       </nav>
-      <div className="search" aria-hidden="true">🔍 جستجوی تیم، لیگ یا بازی</div>
+      <SearchBox />
+      <Link href="/search" className="search-m" aria-label="جستجو">🔍</Link>
       <div className="sp" />
       {me ? (
         <>

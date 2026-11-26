@@ -101,8 +101,33 @@ export interface ApiBanner {
   imageUrl: string | null;
 }
 
+export interface ApiPromotion {
+  id: number;
+  title: string;
+  tag: string | null;
+  description: string;
+  terms: string | null;
+  imageUrl: string | null;
+  ctaText: string | null;
+  linkUrl: string | null;
+  endsAt: string | null;
+}
+
+export interface ApiSearch {
+  events: ApiEventListItem[];
+  leagues: { id: number; name: string; country: string | null; sport: string }[];
+}
+
 export const api = {
   banners: () => get<ApiBanner[]>("/v1/banners", 30),
+  promotions: () => get<ApiPromotion[]>("/v1/promotions", 30),
+  results: (q: { sport?: string; day?: number }) => {
+    const p = new URLSearchParams();
+    if (q.sport) p.set("sport", q.sport);
+    if (q.day) p.set("day", String(q.day));
+    return get<{ from: string; to: string; items: ApiEvent[] }>(`/v1/results?${p}`, 60);
+  },
+  search: (q: string) => get<ApiSearch>(`/v1/search?q=${encodeURIComponent(q)}`, 10),
   sports: () => get<ApiSport[]>("/v1/sports", 30),
   leagues: (sport: string) => get<ApiLeague[]>(`/v1/sports/${encodeURIComponent(sport)}/leagues`, 30),
   events: (q: { sport?: string; league?: number; status?: string; limit?: number; offset?: number } = {}) => {

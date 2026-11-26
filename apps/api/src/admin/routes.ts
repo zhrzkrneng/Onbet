@@ -10,6 +10,7 @@ import { betDto } from "../routes/bets.js";
 import { SettlementService } from "../settlement/service.js";
 import { SyncService } from "../sync/sync.service.js";
 import { lockWallet, post } from "../wallet/service.js";
+import { tehranDayStart } from "../time.js";
 import { ADMIN_COOKIE, AdminAuthService, audit, ROLE_PERMISSIONS } from "./auth.js";
 
 export interface AdminRoutesOptions {
@@ -32,13 +33,7 @@ const pageQs = { page: { type: "string", pattern: "^[0-9]+$" }, pageSize: { type
 const idParams = { type: "object", required: ["id"], properties: { id: { type: "string", pattern: "^[0-9]+$" } } } as const;
 const uuidParams = { type: "object", required: ["id"], properties: { id: { type: "string", format: "uuid" } } } as const;
 
-/** Tehran is UTC+03:30 all year (no DST since 2022). */
-const TEHRAN_OFFSET_MS = 210 * 60_000;
-export function tehranDayStart(now: Date, daysAgo = 0): Date {
-  const local = now.getTime() + TEHRAN_OFFSET_MS;
-  const midnight = Math.floor(local / 86_400_000) * 86_400_000;
-  return new Date(midnight - TEHRAN_OFFSET_MS - daysAgo * 86_400_000);
-}
+export { tehranDayStart };
 
 /** Image signatures: we trust bytes, never the file name or the client's mime type. */
 function sniffImage(buf: Buffer): { mime: string; ext: string } | null {
@@ -446,6 +441,58 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
 
   app.get(`${P}/banners`, { onRequest: aa.guard("content") }, async () => (await db.banner.findMany({ orderBy: [{ sort: "asc" }, { id: "desc" }] })).map(bannerDto));
 
+  // Promotions share the banner validation rules (safe links, local images only, schedule).
+  type PromoBody = { title?: string; tag?: string | null; description?: string; terms?: string | null; imageUrl?: string | null; ctaText?: string | null; linkUrl?: string | null; sort?: number; active?: boolean; startsAt?: string | null; endsAt?: string | null };
+  const promoProps = {
+    title: bannerProps.title,
+    tag: bannerProps.tag,
+    description: { type: "string", minLength: 1, maxLength: 1000 },
+    terms: str(3000),
+    imageUrl: bannerProps.imageUrl,
+    ctaText: bannerProps.ctaText,
+    linkUrl: bannerProps.linkUrl,
+    sort: bannerProps.sort,
+    active: bannerProps.active,
+    startsAt: bannerProps.startsAt,
+    endsAt: bannerProps.endsAt,
+  };
+  const promoDto = (p: Prisma.PromotionGetPayload<object>) => ({ ...p, startsAt: p.startsAt?.toISOString() ?? null, endsAt: p.endsAt?.toISOString() ?? null, createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString() });
+
+  app.get(`${P}/promotions`, { onRequest: aa.guard("content") }, async () => (await db.promotion.findMany({ orderBy: [{ sort: "asc" }, { id: "desc" }] })).map(promoDto));
+
+  app.post<{ Body: PromoBody & { title: string; description: string } }>(
+    `${P}/promotions`,
+    { onRequest: aa.guard("content"), schema: { body: { type: "object", required: ["title", "description"], additionalProperties: false, properties: promoProps } } },
+    async (req, reply) => {
+      const p = await db.promotion.create({ data: bannerData(req.body) as Prisma.PromotionCreateInput });
+      await audit(db, req, "promotion.create", "promotion", p.id, { title: p.title });
+      reply.code(201);
+      return promoDto(p);
+    },
+  );
+
+  app.patch<{ Params: { id: string }; Body: PromoBody }>(
+    `${P}/promotions/:id`,
+    { onRequest: aa.guard("content"), schema: { params: idParams, body: { type: "object", minProperties: 1, additionalProperties: false, properties: promoProps } } },
+    async (req) => {
+      const id = Number(req.params.id);
+      const p = await db.promotion.update({ where: { id }, data: bannerData(req.body) }).catch(() => {
+        throw new HttpError(404, "promotion_not_found");
+      });
+      await audit(db, req, "promotion.update", "promotion", id, req.body as Prisma.InputJsonValue);
+      return promoDto(p);
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(`${P}/promotions/:id`, { onRequest: aa.guard("content"), schema: { params: idParams } }, async (req) => {
+    const id = Number(req.params.id);
+    await db.promotion.delete({ where: { id } }).catch(() => {
+      throw new HttpError(404, "promotion_not_found");
+    });
+    await audit(db, req, "promotion.delete", "promotion", id);
+    return { ok: true };
+  });
+
   app.post<{ Body: BannerBody & { title: string } }>(
     `${P}/banners`,
     { onRequest: aa.guard("content"), schema: { body: { type: "object", required: ["title"], additionalProperties: false, properties: bannerProps } } },
@@ -518,22 +565,33 @@ export async function adminRoutes(app: FastifyInstance, opts: AdminRoutesOptions
     (await db.syncRun.findMany({ orderBy: { id: "desc" }, take: 50 })).map((r) => ({ ...r, startedAt: r.startedAt.toISOString(), finishedAt: r.finishedAt?.toISOString() ?? null })),
   );
 
-  app.post<{ Body: { sport?: string; oddsEvents?: number } }>(
+  app.post<{ Body: { sport?: string; oddsEvents?: number; resultScores?: number } }>(
     `${P}/sync/run`,
-    { onRequest: aa.guard("sync"), schema: { body: { type: "object", properties: { sport: { type: "string", maxLength: 64 }, oddsEvents: { type: "integer", minimum: 0, maximum: 20 } } } } },
+    {
+      onRequest: aa.guard("sync"),
+      schema: { body: { type: "object", properties: { sport: { type: "string", maxLength: 64 }, oddsEvents: { type: "integer", minimum: 0, maximum: 20 }, resultScores: { type: "integer", minimum: 0, maximum: 20 } } } },
+    },
     async (req) => {
       const sync = new SyncService(db, opts.feed(), { marginPercent: opts.marginPercent });
       const sport = req.body?.sport ?? "soccer";
-      const events = await sync.syncEvents(sport);
+      const feedCall = <T>(p: Promise<T>) => p.catch((e: Error) => {
+        // Network / provider problems are not server bugs: tell the admin clearly (the SyncRun row keeps the details).
+        throw e instanceof HttpError ? e : new HttpError(502, "feed_unavailable", { detail: String(e.message).slice(0, 200) });
+      });
+      const events = await feedCall(sync.syncEvents(sport));
+      const results = await feedCall(sync.syncResults(sport, req.body?.resultScores ?? 3));
       const targets = await sync.pickOddsTargets(req.body?.oddsEvents ?? 3);
-      const odds = await sync.syncOdds(targets);
-      await audit(db, req, "sync.run", "sync", null, { sport, events: events.items, odds: odds.items, requests: events.requests + odds.requests });
-      return { events: events.items, oddsEvents: targets.length, outcomes: odds.items, requests: events.requests + odds.requests };
+      const odds = await feedCall(sync.syncOdds(targets));
+      const requests = events.requests + results.requests + odds.requests;
+      await audit(db, req, "sync.run", "sync", null, { sport, events: events.items, results: results.items, odds: odds.items, requests });
+      return { events: events.items, results: results.items, oddsEvents: targets.length, outcomes: odds.items, requests };
     },
   );
 
   app.post(`${P}/settlement/run`, { onRequest: aa.guard("sync") }, async (req) => {
-    const r = await new SettlementService(db, opts.feed(), now).settleDue();
+    const r = await new SettlementService(db, opts.feed(), now).settleDue().catch((e: Error) => {
+      throw new HttpError(502, "feed_unavailable", { detail: String(e.message).slice(0, 200) });
+    });
     await audit(db, req, "settlement.run", "settlement", null, r);
     return r;
   });

@@ -48,6 +48,7 @@ const MESSAGES: Record<string, string> = {
   unsupported_image: "فقط تصاویر JPG، PNG یا WebP مجاز است.",
   file_too_large: "حجم فایل بیش از ۵ مگابایت است.",
   invalid_request: "اطلاعات وارد شده معتبر نیست.",
+  feed_unavailable: "منبع داده (OddsPapi) در دسترس نیست؛ اتصال اینترنت سرور را بررسی کنید و دوباره تلاش کنید.",
 };
 
 export function msg(e: unknown): string {

@@ -129,6 +129,54 @@ export class SyncService {
     });
   }
 
+  /**
+   * Results: 1 request for the statuses of the last 48 h (finished/cancelled), then official scores
+   * for up to `maxScores` finished events without a score (events with open bets first).
+   * Only events Onbet already tracks are updated.
+   */
+  syncResults(sportSlug: string, maxScores: number): Promise<SyncResult> {
+    return this.run(`results:${sportSlug}`, async () => {
+      const sport = await this.findSport(sportSlug);
+      if (!sport) throw new Error(`unknown sport slug "${sportSlug}"`);
+      const to = new Date();
+      const from = new Date(to.getTime() - 48 * 3_600_000);
+      const events = await this.feed.listEvents({ sportId: sport.externalId, from, to });
+      let updated = 0;
+      for (const e of events) {
+        if (e.status !== "finished" && e.status !== "cancelled" && e.status !== "live") continue;
+        const r = await this.db.event.updateMany({ where: { provider: this.provider, externalId: e.id, status: { not: e.status } }, data: { status: e.status as EventStatus } });
+        updated += r.count;
+      }
+      if (maxScores > 0) {
+        const withBets = await this.db.betSelection.findMany({ where: { result: "pending" }, distinct: ["eventId"], select: { eventId: true } });
+        const candidates = await this.db.event.findMany({
+          where: { sportId: sport.id, status: "finished", scoreHome: null },
+          orderBy: { startAt: "desc" },
+          take: 200,
+          select: { id: true },
+        });
+        const betIds = new Set(withBets.map((s) => s.eventId));
+        const ordered = [...candidates.filter((c) => betIds.has(c.id)), ...candidates.filter((c) => !betIds.has(c.id))].slice(0, maxScores);
+        const r = await this.syncScoresInner(ordered.map((c) => c.id));
+        updated += r;
+      }
+      return updated;
+    });
+  }
+
+  private async syncScoresInner(eventIds: number[]): Promise<number> {
+    let count = 0;
+    for (const id of eventIds) {
+      const event = await this.db.event.findUnique({ where: { id } });
+      if (!event) continue;
+      const score = await this.feed.getScore(event.externalId);
+      if (!score) continue;
+      await this.db.event.update({ where: { id }, data: { scoreHome: score.home, scoreAway: score.away } });
+      count++;
+    }
+    return count;
+  }
+
   /** Events worth spending odds requests on: live first, then the soonest upcoming. */
   async pickOddsTargets(max: number): Promise<number[]> {
     if (max <= 0) return [];

@@ -21,6 +21,7 @@ const NAV: { href: string; icon: string; label: string; perm?: string; group?: s
   { href: "/events", icon: "⚽", label: "بازی‌ها", perm: "catalog" },
   { href: "/leagues", icon: "🗂", label: "لیگ‌ها و حاشیه", perm: "catalog" },
   { href: "/content", icon: "🖼", label: "محتوا و تصاویر", perm: "content" },
+  { href: "/promotions", icon: "🎁", label: "پروموشن‌ها", perm: "content" },
   { href: "/support", icon: "💬", label: "پشتیبانی", perm: "support" },
   { href: "/users", icon: "👥", label: "کاربران", perm: "users.read", group: "کاربران و مالی" },
   { href: "/bets", icon: "🧾", label: "شرط‌ها", perm: "bets.read" },

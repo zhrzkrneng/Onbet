@@ -9,6 +9,8 @@ export async function runSyncCycle(sync: SyncService, cfg: Config["sync"], log: 
     for (const sport of cfg.sports) {
       const r = await sync.syncEvents(sport);
       log.info(`sync events:${sport} items=${r.items} requests=${r.requests}`);
+      const res = await sync.syncResults(sport, cfg.resultsMaxScores);
+      log.info(`sync results:${sport} updated=${res.items} requests=${res.requests}`);
     }
   }
   const targets = await sync.pickOddsTargets(cfg.oddsMaxEvents);

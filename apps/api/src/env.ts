@@ -32,6 +32,7 @@ export interface Config {
     eventsIntervalSec: number;
     oddsIntervalSec: number;
     oddsMaxEvents: number;
+    resultsMaxScores: number;
   };
 }
 
@@ -66,6 +67,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
       eventsIntervalSec: num(env.SYNC_EVENTS_INTERVAL_SEC, 900),
       oddsIntervalSec: num(env.SYNC_ODDS_INTERVAL_SEC, 120),
       oddsMaxEvents: num(env.SYNC_ODDS_MAX_EVENTS, 3),
+      resultsMaxScores: num(env.SYNC_RESULTS_MAX_SCORES, 3),
     },
   };
 }

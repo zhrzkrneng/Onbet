@@ -25,6 +25,9 @@ const ACTIONS: Record<string, string> = {
   "sync.run": "همگام‌سازی دستی",
   "settlement.run": "تسویه‌ی دستی",
   "support.reply": "پاسخ پشتیبانی",
+  "promotion.create": "پروموشن جدید",
+  "promotion.update": "ویرایش پروموشن",
+  "promotion.delete": "حذف پروموشن",
   "support.close": "بستن گفتگوی پشتیبانی",
 };
 
@@ -51,8 +54,8 @@ export default function ActivityPage() {
     setNote(null);
     try {
       if (what === "sync") {
-        const r = await call<{ events: number; oddsEvents: number; outcomes: number; requests: number }>("/sync/run", "POST", { sport: "soccer", oddsEvents });
-        setNote({ ok: true, text: `همگام‌سازی انجام شد: ${faNum(r.events)} بازی، ضرایب ${faNum(r.oddsEvents)} بازی (${faNum(r.outcomes)} ضریب) — ${faNum(r.requests)} درخواست OddsPapi مصرف شد.` });
+        const r = await call<{ events: number; results: number; oddsEvents: number; outcomes: number; requests: number }>("/sync/run", "POST", { sport: "soccer", oddsEvents });
+        setNote({ ok: true, text: `همگام‌سازی انجام شد: ${faNum(r.events)} بازی، ${faNum(r.results)} به‌روزرسانی نتیجه، ضرایب ${faNum(r.oddsEvents)} بازی (${faNum(r.outcomes)} ضریب) — ${faNum(r.requests)} درخواست OddsPapi مصرف شد.` });
       } else {
         const r = await call<{ events: number; selections: number; bets: number }>("/settlement/run", "POST", {});
         setNote({ ok: true, text: `تسویه انجام شد: ${faNum(r.events)} بازی بررسی، ${faNum(r.bets)} شرط تسویه شد.` });

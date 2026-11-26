@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { EventStatus, Prisma } from "@prisma/client";
 import type { Db } from "../db.js";
 import { isMarketSuspended } from "../rules.js";
+import { tehranDayStart } from "../time.js";
 
 const STATUSES = ["upcoming", "live", "finished", "cancelled"] as const;
 /** OddsPapi global id of "Full Time Result" (1X2). */
@@ -54,6 +55,61 @@ export async function publicRoutes(app: FastifyInstance, opts: PublicRoutesOptio
     status: e.status,
     score: e.scoreHome == null || e.scoreAway == null ? null : { home: e.scoreHome, away: e.scoreAway },
     oddsUpdatedAt: e.oddsSyncedAt?.toISOString() ?? null,
+  });
+
+  app.get<{ Querystring: { q: string } }>(
+    "/v1/search",
+    { schema: { querystring: { type: "object", required: ["q"], properties: { q: { type: "string", minLength: 1, maxLength: 60 } } } } },
+    async (req) => {
+      const q = req.query.q.trim().replace(/\s+/g, " ");
+      if (q.length < 2) return { events: [], leagues: [] };
+      const like = { contains: q, mode: "insensitive" as const };
+      const [events, leagues] = await Promise.all([
+        db.event.findMany({
+          where: { ...visibleEvent, status: { in: ["live", "upcoming"] }, OR: [{ homeTeam: { name: like } }, { awayTeam: { name: like } }, { league: { name: like } }] },
+          include: { ...eventInclude, markets: { where: { externalId: MAIN_MARKET_ID }, include: { outcomes: true } } },
+          orderBy: [{ status: "desc" }, { startAt: "asc" }],
+          take: 10,
+        }),
+        db.league.findMany({
+          where: { enabled: true, sport: { enabled: true }, OR: [{ name: like }, { country: like }], events: { some: { ...visibleEvent, status: { in: ["live", "upcoming"] } } } },
+          include: { sport: { select: { slug: true } } },
+          orderBy: { name: "asc" },
+          take: 8,
+        }),
+      ]);
+      return {
+        events: events.map((e) => ({ ...eventDto(e), mainMarket: e.markets[0] ? marketDto(e.markets[0], e) : null })),
+        leagues: leagues.map((l) => ({ id: l.id, name: l.name, country: l.country, sport: l.sport.slug })),
+      };
+    },
+  );
+
+  app.get<{ Querystring: { sport?: string; day?: string } }>(
+    "/v1/results",
+    { schema: { querystring: { type: "object", properties: { sport: { type: "string", maxLength: 64 }, day: { type: "string", pattern: "^[0-6]$" } } } } },
+    async (req) => {
+      const day = Number(req.query.day ?? 0);
+      const from = tehranDayStart(now(), day);
+      const to = new Date(from.getTime() + 86_400_000);
+      const rows = await db.event.findMany({
+        where: { ...visibleEvent, status: { in: ["finished", "cancelled"] }, startAt: { gte: from, lt: to }, ...(req.query.sport ? { sport: { slug: req.query.sport } } : {}) },
+        include: eventInclude,
+        orderBy: [{ league: { name: "asc" } }, { startAt: "asc" }],
+        take: 300,
+      });
+      return { from: from.toISOString(), to: to.toISOString(), items: rows.map(eventDto) };
+    },
+  );
+
+  app.get("/v1/promotions", async () => {
+    const t = now();
+    const rows = await db.promotion.findMany({
+      where: { active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: t } }] }, { OR: [{ endsAt: null }, { endsAt: { gt: t } }] }] },
+      orderBy: [{ sort: "asc" }, { id: "desc" }],
+      take: 30,
+    });
+    return rows.map((p) => ({ id: p.id, title: p.title, tag: p.tag, description: p.description, terms: p.terms, imageUrl: p.imageUrl, ctaText: p.ctaText, linkUrl: p.linkUrl, endsAt: p.endsAt?.toISOString() ?? null }));
   });
 
   app.get("/v1/banners", async () => {

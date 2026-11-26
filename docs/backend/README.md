@@ -230,6 +230,12 @@ Provider.getResult ──► Settlement Job ──► Bets + Wallet Ledger
 
 **API:** `POST /v1/support/messages` · `GET /v1/support/messages?after=` · ادمین: `GET /admin/v1/support` · `GET /admin/v1/support/:id` · `POST /admin/v1/support/:id/reply` · `POST /admin/v1/support/:id/close`.
 
+## ۶.۸.۱ فاز ۵: جستجو، نتایج، پروموشن‌ها
+- `GET /v1/search?q=` — بازی‌های زنده/پیش‌رو (نام تیم یا لیگ، بدون حساسیت به حروف بزرگ و کوچک) و لیگ‌ها؛ حداقل ۲ حرف؛ فقط موارد قابل نمایش.
+- `GET /v1/results?sport=&day=0|1|2` — بازی‌های تمام‌شده/لغوشده‌ی یک روز تهران با نتیجه.
+- `SyncService.syncResults(sport)` — ۱ درخواست برای وضعیت بازی‌های ۴۸ ساعت گذشته (تمام/لغو) + نتیجه‌ی حداکثر `SYNC_RESULTS_MAX_SCORES` بازی (اولویت با بازی‌های دارای شرط باز). از پنل ادمین (فعالیت) یا `sync:once` اجرا می‌شود.
+- مدل `Promotion` (عنوان، برچسب، توضیح، شرایط، تصویر، لینک، ترتیب، فعال، بازه‌ی زمانی) · عمومی: `GET /v1/promotions` · ادمین (مجوز content): `GET/POST/PATCH/DELETE /admin/v1/promotions`.
+
 ## ۶.۹ نقشه‌ی راه باقی‌مانده (طبق آرشیو طراحی)
 | فاز | محتوا | وابستگی به شما |
 |---|---|---|

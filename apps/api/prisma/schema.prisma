@@ -485,3 +485,22 @@ model SupportRelay {
   conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   createdAt      DateTime            @default(now())
 }
+
+// ---------------------------------------------------------------- promotions
+
+model Promotion {
+  id          Int       @id @default(autoincrement())
+  title       String
+  tag         String?
+  description String
+  terms       String?
+  imageUrl    String?
+  ctaText     String?
+  linkUrl     String?
+  sort        Int       @default(0)
+  active      Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
