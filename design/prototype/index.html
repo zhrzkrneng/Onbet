@@ -411,6 +411,23 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
 .docs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .docs div{aspect-ratio:4/3;border-radius:10px;background:linear-gradient(135deg,var(--surface-2),var(--border));display:grid;place-items:center;font-size:12px;color:var(--muted)}
 @media(max-width:900px){.acc,.kq{grid-template-columns:1fr}}
+
+/* phase 7: cash-out */
+.bcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.bc{padding:16px}
+.bc .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bc .leg{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.bc .leg i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--surface-2)}
+.bc .leg i.w{background:#22C55E33;color:var(--up)}
+.bc .leg .o{margin-right:auto;font-family:Inter;font-weight:700}
+.bc .ft{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;margin-top:4px}
+.co{margin-top:12px;width:100%;padding:12px;border-radius:12px;background:var(--accent);color:#2a1a00;font-weight:800;display:flex;justify-content:center;gap:8px;align-items:center}
+.co .tr{font-size:11px;padding:1px 6px;border-radius:6px;background:#0002}
+.co.up .tr{color:#065f46}.co.dn .tr{color:#9f1239}
+.co.confirm{background:var(--primary);color:var(--primary-ink);animation:pulse2 1s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--primary) 25%,transparent)}}
+.co.off{background:var(--surface-2);color:var(--muted);font-weight:500}
+.chg{font-size:12px;color:var(--accent);margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
@@ -429,8 +446,9 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
   <button data-v="ds">سیستم طراحی</button>
   <button data-v="logos">انتخاب لوگو</button>
   <button data-v="app">اپلیکیشن موبایل</button>
-  <button data-v="account">🆕 حساب: KYC و بازی مسئولانه</button>
-  <button data-v="kyc">🆕 ادمین: صف احراز هویت</button>
+  <button data-v="account">حساب: KYC و بازی مسئولانه</button>
+  <button data-v="kyc">ادمین: صف احراز هویت</button>
+  <button data-v="cashout">🆕 کش‌اوت</button>
   <button id="theme">☀ تم روشن</button>
 </nav>
 
@@ -660,6 +678,49 @@ th{color:var(--muted);font-weight:500;font-size:12px;background:var(--surface-2)
         </div>
       </div>
     </main>
+  </div>
+</section>
+
+
+<!-- ============ PHASE 7: CASH-OUT ============ -->
+<section class="view" id="v-cashout">
+  <header class="hdr" data-header></header>
+  <div class="wrap">
+    <h2 style="margin-bottom:16px">🎟 شرط‌های من — کش‌اوت</h2>
+    <div class="bcards">
+      <div class="card bc">
+        <div class="hd"><b>ترکیبی ۳تایی <small class="num" style="color:var(--muted)">#1042</small></b><span class="st wt">در جریان</span></div>
+        <div class="leg"><i class="w">✓</i><div>رئال مادرید<br><small style="color:var(--muted)">Real Madrid - Getafe</small></div><span class="o">1.45</span></div>
+        <div class="leg"><i><span style="color:var(--live)">●</span></i><div>بیشتر 2.5<br><small style="color:var(--muted)">Arsenal - Chelsea · زنده 63'</small></div><span class="o">1.90</span></div>
+        <div class="leg"><i>●</i><div>اینتر<br><small style="color:var(--muted)">Inter - Napoli · ۲۲:۳۰</small></div><span class="o">2.10</span></div>
+        <div class="ft"><span>مبلغ <b class="num">500,000</b> · ضریب <b class="num">5.79</b></span><span>برد احتمالی <b class="num" style="color:var(--primary)">2,893,000</b></span></div>
+        <button class="co up">💰 کش‌اوت <b class="num">1,240,000</b> تومان <span class="tr">▲</span></button>
+      </div>
+      <div class="card bc">
+        <div class="hd"><b>تک <small class="num" style="color:var(--muted)">#1043</small></b><span class="st wt">در جریان</span></div>
+        <div class="leg"><i>●</i><div>بارسلونا<br><small style="color:var(--muted)">Barcelona - Sevilla · زنده 71'</small></div><span class="o">1.80</span></div>
+        <div class="ft"><span>مبلغ <b class="num">200,000</b></span><span>برد احتمالی <b class="num" style="color:var(--primary)">360,000</b></span></div>
+        <button class="co confirm">تأیید کش‌اوت <b class="num">318,000</b>؟ (۵)</button>
+        <div class="chg">مبلغ کش‌اوت به <b class="num">318,000</b> تغییر کرد ▼</div>
+      </div>
+      <div class="card bc">
+        <div class="hd"><b>تک <small class="num" style="color:var(--muted)">#1044</small></b><span class="st wt">در جریان</span></div>
+        <div class="leg"><i>●</i><div>PSG<br><small style="color:var(--muted)">PSG - Lyon · زنده 88'</small></div><span class="o">1.25</span></div>
+        <div class="ft"><span>مبلغ <b class="num">1,000,000</b></span><span>برد احتمالی <b class="num" style="color:var(--primary)">1,250,000</b></span></div>
+        <button class="co off" disabled>⏸ کش‌اوت موقتاً معلق است</button>
+      </div>
+      <div class="card bc">
+        <div class="hd"><b>تک <small class="num" style="color:var(--muted)">#1039</small></b><span class="st" style="background:#FFB54722;color:var(--accent)">کش‌اوت</span></div>
+        <div class="leg"><i class="w">✓</i><div>منچستر سیتی<br><small style="color:var(--muted)">Man City - Everton</small></div><span class="o">1.60</span></div>
+        <div class="ft"><span>مبلغ <b class="num">300,000</b></span><span>پرداختی <b class="num" style="color:var(--accent)">402,000</b></span></div>
+      </div>
+    </div>
+    <div class="card" style="padding:20px;margin-top:20px;max-width:460px">
+      <h3 style="margin-bottom:10px">⚙ ادمین — تنظیم کش‌اوت (لیگ‌ها و حاشیه)</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span>کش‌اوت در سایت</span><span class="st ok">روشن</span></div>
+      <div class="fld">حاشیه‌ی کش‌اوت (٪)<input class="num" value="5"></div>
+      <p style="font-size:11px;color:var(--muted)">مبلغ = مبلغ شرط × ضریب ثبت‌شده ÷ ضریب فعلی انتخاب‌های باز × (۱ − حاشیه)</p>
+    </div>
   </div>
 </section>
 
