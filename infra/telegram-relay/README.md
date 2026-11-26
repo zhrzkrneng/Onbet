@@ -21,6 +21,8 @@ TELEGRAM_PROXY_URL=http://127.0.0.1:7890
 ```
 TELEGRAM_API_BASE=https://onbet-tg.<your-subdomain>.workers.dev
 ```
+5. اگر `TELEGRAM_PROXY_URL` را قبلاً گذاشته‌اید، جلویش `#` بگذارید؛ وگرنه درخواست‌ها به relay هم از پروکسی رد می‌شوند و اگر پروکسی کار نکند، relay هم کار نمی‌کند.
+
 اگر دامنه‌ی `workers.dev` هم از اینترنت شما باز نشد، Worker را به یک دامنه‌ی شخصی روی Cloudflare وصل کنید.
 
 ## راه ۳: سرور خارج از ایران
